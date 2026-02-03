@@ -11,9 +11,6 @@ import lombok.NoArgsConstructor;
 @AllArgsConstructor
 public class PaymentReadyRequest {
 
-    @NotNull(message = "사용자 ID는 필수입니다.")
-    private Long userId;
-
     @NotNull(message = "충전 금액은 필수입니다.")
     @Min(value = 1000, message = "최소 충전 금액은 1,000원입니다.")
     private Long amount;

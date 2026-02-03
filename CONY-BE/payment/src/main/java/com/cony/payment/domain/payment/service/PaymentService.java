@@ -49,7 +49,7 @@ public class PaymentService {
                 .itemName("포인트 " + amount + "원 충전")
                 .quantity(1)
                 .totalAmount(amount.intValue())
-                .taxFreeAmount(amount.intValue())  // 포인트 충전은 전액 비과세
+                .taxFreeAmount(0)  // 전액 과세 대상으로 설정
                 .approvalUrl(properties.getApprovalRedirect() + "?partner_order_id=" + partnerOrderId)
                 .cancelUrl(properties.getCancelRedirect())
                 .failUrl(properties.getFailRedirect())
@@ -123,16 +123,10 @@ public class PaymentService {
     /**
      * 결제 실패 처리
      */
-    public void fail(String partnerOrderId) {
-        log.info("결제 실패: orderId={}", partnerOrderId);
-        redisUtilService.deleteData(TID_KEY_PREFIX + partnerOrderId);
-        redisUtilService.deleteData(USER_KEY_PREFIX + partnerOrderId);
+        public void fail(String partnerOrderId) {
+            log.info("결제 실패: orderId={}", partnerOrderId);
+            redisUtilService.deleteData(TID_KEY_PREFIX + partnerOrderId);
+            redisUtilService.deleteData(USER_KEY_PREFIX + partnerOrderId);
+        }
     }
-
-    /**
-     * TID 저장 (테스트용)
-     */
-    public void saveTid(String partnerOrderId, String tid) {
-        redisUtilService.setData(TID_KEY_PREFIX + partnerOrderId, tid, PAYMENT_TTL_MS);
-    }
-}
+    
