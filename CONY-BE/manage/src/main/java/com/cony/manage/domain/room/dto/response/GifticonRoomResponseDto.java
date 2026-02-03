@@ -34,12 +34,12 @@ public class GifticonRoomResponseDto {
     @Schema(description = "기프티콘 상태", example = "AVAILABLE")
     private GifticonStatus status;
 
-    public static GifticonRoomResponseDto from(Gifticon gifticon) {
+    public static GifticonRoomResponseDto from(Gifticon gifticon, String imageUrl) {
         return GifticonRoomResponseDto.builder()
                 .gifticonId(gifticon.getId())
                 .brandName(gifticon.getBrand().getName())
                 .productName(gifticon.getProductName())
-                .imageUrl(null) // TODO: Image URL processing if needed, currently assume null or add to entity
+                .imageUrl(imageUrl)
                 .expiryDate(gifticon.getExpiryDate())
                 .dDay(calculateDday(gifticon.getExpiryDate()))
                 .status(gifticon.getStatus())

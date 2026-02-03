@@ -12,6 +12,7 @@ import com.cony.payment.domain.user.entity.User;
 import com.cony.payment.domain.user.repository.UserRepository;
 import com.cony.payment.global.error.CustomException;
 import com.cony.payment.global.error.ErrorCode;
+import com.cony.payment.infrastructure.ai.client.AiClient;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.domain.Page;
@@ -29,6 +30,7 @@ public class PurchaseService {
     private final SaleRepository saleRepository;
     private final PurchaseRepository purchaseRepository;
     private final TransactionService transactionService;
+    private final AiClient aiClient;
 
     /**
      * 기프티콘 구매 (포인트 차감 -> 판매자 지급 -> 상태 변경)
@@ -56,6 +58,12 @@ public class PurchaseService {
         seller.chargePoint(Long.valueOf(purchasePrice));
 
         sale.soldOut();
+        try {
+            // 판매(구매) 완료 시 임베딩 판매 상태 SOLD_OUT으로 변경
+            aiClient.updateEmbeddingStatus(sale.getId(), SaleStatus.SOLD_OUT.name());
+        } catch (Exception e) {
+            log.warn("AI 임베딩 상태 변경 실패(판매 완료): saleId={}, reason={}", sale.getId(), e.getMessage());
+        }
 
         Purchase purchase = Purchase.builder()
                 .saleId(saleId)

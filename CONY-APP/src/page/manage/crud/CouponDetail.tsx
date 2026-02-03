@@ -17,8 +17,8 @@ import { calculateDaysUntilExpiration } from '@/utils/DayUtils';
 
 const Container = styled.View`
   align-items: center;
-  padding: 30px;
   padding-bottom: 60px;
+  padding-horizontal: 20px;
   gap: 20px;
 `;
 

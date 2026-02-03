@@ -105,13 +105,13 @@ const CommonCouponCard = ({
   const navigation = useNavigation();
   const daysUntilExpiration = calculateDaysUntilExpiration(coupon.expiryDate);
   const couponOriginalPrice = 'originalPrice' in coupon ? coupon.originalPrice : 0;
-  const hasValidPrice = couponOriginalPrice > 0;
+  const hasValidPrice = couponOriginalPrice && couponOriginalPrice > 0;
   const formattedPrice = hasValidPrice ? couponOriginalPrice.toLocaleString('ko-KR') : '';
   const formattedOriginalPrice = originalPrice && originalPrice > 0 ? originalPrice.toLocaleString('ko-KR') : '';
 
   const displayDiscountRate = discountRate || 0;
-  const displayOriginalPrice = originalPrice || couponOriginalPrice;
-  const hasValidDisplayPrice = displayOriginalPrice > 0;
+  const displayOriginalPrice = originalPrice || couponOriginalPrice || 0;
+  const hasValidDisplayPrice = displayOriginalPrice && displayOriginalPrice > 0;
 
   // 사용 완료 또는 만료 여부 확인
   const isUsed = coupon.status === 'USED' || ('isUsed' in coupon && coupon.isUsed === true);
@@ -168,15 +168,7 @@ const CommonCouponCard = ({
                 console.warn('[CommonCouponCard] nativeEvent:', JSON.stringify(error.nativeEvent, null, 2));
               }
             }}
-            onLoad={() => {
-              console.log('[CommonCouponCard] 이미지 로딩 성공');
-            }}
-            onLoadStart={() => {
-              console.log('[CommonCouponCard] 이미지 로딩 시작');
-            }}
-            onLoadEnd={() => {
-              console.log('[CommonCouponCard] 이미지 로딩 종료');
-            }}
+            
           />
         ) : (
           <View style={styles.productImage} />

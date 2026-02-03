@@ -21,6 +21,7 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
+import org.springframework.data.jpa.domain.Specification;
 import org.springframework.test.util.ReflectionTestUtils;
 import org.springframework.web.multipart.MultipartFile;
 
@@ -125,7 +126,7 @@ class GifticonServiceImplTest {
         });
 
         // when
-        List<Long> result = gifticonService.registerGifticon(List.of(request), userId);
+        List<Long> result = gifticonService.registerGifticon(List.of(request), userId, null, null);
 
         // then
         assertThat(result).hasSize(1);
@@ -147,7 +148,7 @@ class GifticonServiceImplTest {
         given(gifticonRepository.existsByBarcodeNumber(any())).willReturn(true);
 
         // when & then
-        assertThatThrownBy(() -> gifticonService.registerGifticon(List.of(request), userId))
+        assertThatThrownBy(() -> gifticonService.registerGifticon(List.of(request), userId, null, null))
                 .isInstanceOf(CustomException.class)
                 .hasFieldOrPropertyWithValue("errorCode", ErrorCode.DUPLICATE_GIFTICON);
     }
@@ -165,21 +166,62 @@ class GifticonServiceImplTest {
         Pageable pageable = PageRequest.of(0, 10);
         Page<Gifticon> gifticonPage = new PageImpl<>(List.of(gifticon), pageable, 1);
 
-        given(gifticonRepository.findByUserId(userId, pageable)).willReturn(gifticonPage);
+        // findAll로 변경 (findByUserId 대신)
+        given(gifticonRepository.findAll(any(Specification.class),
+                any(Pageable.class))).willReturn(gifticonPage);
         given(gifticonImageRepository.findAllByGifticonIdIn(any(), any())).willReturn(List.of(
                 GifticonImage.builder()
                         .gifticon(gifticon)
                         .imageUrl("image.jpg")
                         .imageType(ImageType.THUMBNAIL)
-                        .build()
-        ));
+                        .build()));
 
         // when
-        Page<GifticonListResponseDto> result = gifticonService.getMyGifticons(userId, pageable);
+        Page<GifticonListResponseDto> result = gifticonService.getMyGifticons(userId, new GifticonSearchCondition(),
+                pageable);
 
         // then
         assertThat(result.getContent()).hasSize(1);
         assertThat(result.getContent().get(0).getBrandName()).isEqualTo("Starbucks");
+    }
+
+    @Test
+    @DisplayName("나의 기프티콘 목록 조회 - 브랜드명 검색")
+    void getMyGifticons_SearchByBrand() {
+        // given
+        Long userId = 1L;
+        User user = createUser(userId);
+        Category category = createCategory();
+        Brand brand = createBrand(category);
+        Gifticon gifticon = createGifticon(user, brand, category);
+
+        Pageable pageable = PageRequest.of(0, 10);
+        Page<Gifticon> gifticonPage = new PageImpl<>(List.of(gifticon), pageable, 1);
+
+        // findAll Mocking
+        given(gifticonRepository.findAll(any(Specification.class),
+                any(Pageable.class))).willReturn(gifticonPage);
+        given(gifticonImageRepository.findAllByGifticonIdIn(any(), any())).willReturn(List.of(
+                GifticonImage.builder()
+                        .gifticon(gifticon)
+                        .imageUrl("image.jpg")
+                        .imageType(ImageType.THUMBNAIL)
+                        .build()));
+
+        GifticonSearchCondition condition = new GifticonSearchCondition();
+        condition.setBrandName("Starbucks");
+
+        // when
+        Page<GifticonListResponseDto> result = gifticonService.getMyGifticons(userId, condition, pageable);
+
+        // then
+        assertThat(result.getContent()).hasSize(1);
+        assertThat(result.getContent().get(0).getBrandName()).isEqualTo("Starbucks");
+        // verify that findAll was called (we cannot easily verify the spec content with
+        // just Mockito here without captor, but verifying the call exists is a good
+        // start)
+        verify(gifticonRepository).findAll(any(Specification.class),
+                any(Pageable.class));
     }
 
     @Test
@@ -270,7 +312,7 @@ class GifticonServiceImplTest {
         Category category = createCategory();
         Brand brand = createBrand(category);
         Gifticon gifticon = createGifticon(user, brand, category);
-        
+
         // Use normal numbers (outside cache) to verify object equality fix
         ReflectionTestUtils.setField(gifticon, "originalPrice", 4500);
         ReflectionTestUtils.setField(gifticon, "currentBalance", 0);
@@ -286,7 +328,7 @@ class GifticonServiceImplTest {
         given(gifticonUsageLogRepository.findById(100L)).willReturn(Optional.of(log));
 
         // when
-        gifticonService.cancelUseGifticon(100L, userId);
+        gifticonService.cancelUseGifticon(100L, userId, false);
 
         // then
         assertThat(log.isCanceled()).isTrue();
@@ -299,7 +341,7 @@ class GifticonServiceImplTest {
     void analyzeGifticon_Success() {
         // given
         MultipartFile image = org.mockito.Mockito.mock(MultipartFile.class);
-        given(fileUploader.uploadTemp(any())).willReturn("temp_url");
+        given(fileUploader.upload(any(), any())).willReturn("temp_url");
 
         // when
         List<GifticonAnalysisResponseDto> result = gifticonService.analyzeGifticon(List.of(image));
@@ -329,7 +371,7 @@ class GifticonServiceImplTest {
         given(brandRepository.findByName("Starbucks")).willReturn(Optional.of(brand));
 
         // when
-        Long resultId = gifticonService.updateGifticon(1L, userId, request);
+        Long resultId = gifticonService.updateGifticon(1L, userId, request, null, null);
 
         // then
         assertThat(resultId).isEqualTo(1L);
@@ -359,7 +401,8 @@ class GifticonServiceImplTest {
         ReflectionTestUtils.setField(log, "id", 100L);
 
         GifticonLogUpdateRequestDto request = new GifticonLogUpdateRequestDto();
-        ReflectionTestUtils.setField(request, "newAmount", 4000); // 5000 -> 4000 used. Balance should recover 1000 -> 6000.
+        ReflectionTestUtils.setField(request, "newAmount", 4000); // 5000 -> 4000 used. Balance should recover 1000 ->
+                                                                  // 6000.
 
         given(gifticonUsageLogRepository.findById(100L)).willReturn(Optional.of(log));
 

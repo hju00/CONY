@@ -168,3 +168,19 @@ export const getGifticonsInRoom = async (
   );
   return response.body as PageGifticonRoomResponseDto;
 };
+
+/**
+ * 초대코드로 공유방 참여
+ */
+export const joinRoomByCode = async (
+  roomCode: string
+): Promise<RoomResponseDto> => {
+  const response = await apiCall<RoomResponseDto>(
+    API_ENDPOINTS.ROOM_JOIN,
+    {
+      method: 'POST',
+      body: JSON.stringify({ roomCode }),
+    }
+  );
+  return response.body as RoomResponseDto;
+};

@@ -19,8 +19,8 @@ const Content = styled.View`
   background-color: ${COLORS.white};
   border-top-left-radius: 20px;
   border-top-right-radius: 20px;
-  padding-top: 16px;
-  padding-bottom: 10px;
+  padding-top: 12px;
+  padding-bottom: 8px;
   padding-horizontal: 20px;
   flex-direction: row;
   align-items: center;
@@ -36,29 +36,29 @@ const Content = styled.View`
 const NavItem = styled.TouchableOpacity`
   flex-direction: column;
   align-items: center;
-  gap: 4px;
-  padding: 8px;
+  gap: 3px;
+  padding: 6px;
   flex: 1;
 `;
 
 const NavIcon = styled.View`
-  width: 24px;
-  height: 24px;
+  width: 20px;
+  height: 20px;
   justify-content: center;
   align-items: center;
 `;
 
 const CentralButton = styled.TouchableOpacity<{ $isOpen: boolean }>`
   position: absolute;
-  top: -30px;
+  top: -25px;
   left: 55%;
-  width: 70px;
-  height: 70px;
-  border-radius: 35px;
+  width: 60px;
+  height: 60px;
+  border-radius: 30px;
   background-color: ${COLORS.primary};
   justify-content: center;
   align-items: center;
-  border-width: 4px;
+  border-width: 3px;
   border-color: ${COLORS.white};
   shadow-color: ${COLORS.background.lightGray};
   shadow-offset: 0px 4px;
@@ -66,7 +66,7 @@ const CentralButton = styled.TouchableOpacity<{ $isOpen: boolean }>`
   shadow-radius: 12px;
   elevation: 10;
   z-index: 10;
-  margin-left: -35px;
+  margin-left: -30px;
 `;
 
 const OptionsOverlay = styled.TouchableOpacity`
@@ -78,23 +78,26 @@ const OptionsContainerWrapper = styled.View`
   position: absolute;
   bottom: 5%;
   padding-bottom: 80px;
-  left: 50%;
+  left: 0;
+  right: 0;
   align-items: center;
-  gap: 16px;
-  margin-left: -100px;
+  justify-content: center;
 `;
 
 const OptionsContainer = styled.View`
   align-items: center;
+  justify-content: center;
   gap: 16px;
 `;
 
 const OptionButton = styled.TouchableOpacity<{ $isVisible: boolean }>`
   flex-direction: row;
   align-items: center;
+  justify-content: center;
   gap: 12px;
   padding-vertical: 12px;
   padding-horizontal: 20px;
+  min-width: 100px;
   background-color: ${COLORS.white};
   border-radius: 30px;
   shadow-color: #000;
@@ -108,8 +111,8 @@ const OptionButton = styled.TouchableOpacity<{ $isVisible: boolean }>`
 
 const PlusIcon = ({ isOpen }: { isOpen: boolean }) => (
   <Svg
-    width={28}
-    height={28}
+    width={24}
+    height={24}
     viewBox="0 0 24 24"
     fill="none"
     stroke={COLORS.white}
@@ -122,14 +125,14 @@ const PlusIcon = ({ isOpen }: { isOpen: boolean }) => (
 );
 
 const CardIcon = () => (
-  <Svg width={24} height={24} viewBox="0 0 24 24" fill="none" stroke={COLORS.text.primary} strokeWidth={2}>
+  <Svg width={20} height={20} viewBox="0 0 24 24" fill="none" stroke={COLORS.text.primary} strokeWidth={2}>
     <Rect x="1" y="4" width="22" height="16" rx="2" ry="2" />
     <Line x1="1" y1="10" x2="23" y2="10" />
   </Svg>
 );
 
 const BagIcon = () => (
-  <Svg width={24} height={24} viewBox="0 0 24 24" fill="none" stroke={COLORS.text.primary} strokeWidth={2}>
+  <Svg width={20} height={20} viewBox="0 0 24 24" fill="none" stroke={COLORS.text.primary} strokeWidth={2}>
     <Path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z" />
     <Line x1="3" y1="6" x2="21" y2="6" />
     <Path d="M16 10a4 4 0 0 1-8 0" />
@@ -291,7 +294,7 @@ const Footer = () => {
             <NavIcon>
               <CardIcon />
             </NavIcon>
-            <StyledText fontSize={12} fontWeight={500} color={COLORS.text.primary}>
+            <StyledText fontSize={11} fontWeight={500} color={COLORS.text.primary}>
               내 쿠폰함
             </StyledText>
           </NavItem>
@@ -304,7 +307,7 @@ const Footer = () => {
             <NavIcon>
               <BagIcon />
             </NavIcon>
-            <StyledText fontSize={12} fontWeight={500} color={COLORS.text.primary}>
+            <StyledText fontSize={11} fontWeight={500} color={COLORS.text.primary}>
               콘 거래소
             </StyledText>
           </NavItem>

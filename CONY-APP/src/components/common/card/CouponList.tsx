@@ -15,7 +15,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'space-between',
     marginBottom: 16,
-    paddingHorizontal: '5%',
+    paddingHorizontal: '7%',
   },
   titleContainer: {
     flexDirection: 'row',
@@ -32,8 +32,8 @@ const styles = StyleSheet.create({
     paddingBottom: 8,
   },
   scrollContent: {
-    paddingLeft: '6%',
-    paddingRight: '6%',
+    paddingLeft: '7%',
+    paddingRight: '7%',
   },
   cardWrapper: {
     width: 200,
@@ -58,8 +58,8 @@ const CouponList = ({ coupons, title, onMoreClick }: CouponListProps) => {
     <View style={styles.sectionContainer}>
       <View style={styles.sectionHeader}>
         <View style={styles.titleContainer}>
-          <StyledText fontSize={22} fontWeight={900} color={COLORS.primary}>
-            🧚{title}
+          <StyledText fontSize={18} fontWeight={900} color={COLORS.primary}>
+            {title}
           </StyledText>
         </View>
         <TouchableOpacity onPress={onMoreClick}>

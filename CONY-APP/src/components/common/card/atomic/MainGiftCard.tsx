@@ -14,8 +14,8 @@ const styles = StyleSheet.create({
     position: 'relative',
     backgroundColor: '#FFFFFF',
     borderRadius: 10,
-    width: 300,
-    padding: 24,
+    width: 260,
+    padding: 18,
     shadowColor: '#000',
     shadowOffset: {
       width: 0,
@@ -42,13 +42,13 @@ const styles = StyleSheet.create({
   },
   badge: {
     backgroundColor: COLORS.text.secondary,
-    paddingHorizontal: 16,
-    paddingVertical: 8,
+    paddingHorizontal: 12,
+    paddingVertical: 6,
     borderRadius: 20,
     zIndex: 6,
   },
   topText: {
-    marginBottom: 16,
+    marginBottom: 12,
     alignItems: 'center',
   },
   imageContainer: {
@@ -58,7 +58,7 @@ const styles = StyleSheet.create({
     borderRadius: 10,
     justifyContent: 'center',
     alignItems: 'center',
-    marginBottom: 16,
+    marginBottom: 12,
     position: 'relative',
     overflow: 'hidden',
   },
@@ -111,14 +111,14 @@ const MainGiftCard = ({ coupon }: { coupon: GifticonDetailResponseDto | Gifticon
       {isDisabled && (
         <View style={styles.overlay}>
           <View style={styles.badge}>
-            <StyledText fontSize={14} fontWeight={700} color={COLORS.white}>
+            <StyledText fontSize={12} fontWeight={700} color={COLORS.white}>
               {badgeText}
             </StyledText>
           </View>
         </View>
       )}
       <View style={styles.topText}>
-        <StyledText fontSize={16} fontWeight={600} color={COLORS.text.secondary}>
+        <StyledText fontSize={14} fontWeight={600} color={COLORS.text.secondary}>
           최근 12회 이용 브랜드
         </StyledText>
       </View>
@@ -140,14 +140,14 @@ const MainGiftCard = ({ coupon }: { coupon: GifticonDetailResponseDto | Gifticon
       </View>
       <View style={styles.infoContainer}>
         <View style={styles.textContainer}>
-          <StyledText fontSize={16} fontWeight={600} color={COLORS.text.secondary}>
+          <StyledText fontSize={14} fontWeight={600} color={COLORS.text.secondary}>
             {coupon.brandName}
           </StyledText>
-          <StyledText fontSize={25} fontWeight={800} color={COLORS.text.primary}>
+          <StyledText fontSize={20} fontWeight={800} color={COLORS.text.primary}>
             {coupon.productName}
           </StyledText>
           {hasValidPrice && (
-            <StyledText fontSize={18} fontWeight={700} color={COLORS.text.primary}>
+            <StyledText fontSize={16} fontWeight={700} color={COLORS.text.primary}>
               {formattedPrice}원
             </StyledText>
           )}

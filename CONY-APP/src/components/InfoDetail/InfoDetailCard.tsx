@@ -191,7 +191,6 @@ const InfoDetailCard = ({ coupon, barcodeNumber, onEdit, onDelete }: InfoDetailC
             }}
             resizeMode="cover"
             onError={(error: any) => {
-              console.warn('[InfoDetailCard] 이미지 로딩 실패');
               console.warn('[InfoDetailCard] URL:', imageUri);
               console.warn('[InfoDetailCard] 에러 객체:', error);
               if (error?.nativeEvent) {
@@ -216,14 +215,14 @@ const InfoDetailCard = ({ coupon, barcodeNumber, onEdit, onDelete }: InfoDetailC
       />
       <InfoContainer>
         <View style={{ marginBottom: 5 }}>
-          <StyledText fontSize={16} fontWeight={600} color={COLORS.text.secondary}>
+          <StyledText fontSize={14} fontWeight={600} color={COLORS.text.secondary}>
             {coupon.brandName}
           </StyledText>
         </View>
-        <StyledText fontSize={20} fontWeight={800} color={COLORS.text.primary}>
+        <StyledText fontSize={18} fontWeight={800} color={COLORS.text.primary}>
           {coupon.productName}
         </StyledText>
-        <StyledText fontSize={16} fontWeight={400} color={COLORS.text.primary}>
+        <StyledText fontSize={14} fontWeight={400} color={COLORS.text.primary}>
           {formattedExpiration}
         </StyledText>
       </InfoContainer>
@@ -237,7 +236,7 @@ const InfoDetailCard = ({ coupon, barcodeNumber, onEdit, onDelete }: InfoDetailC
           />
         </BarcodeWrapper>
         <BarcodeText>
-          <StyledText fontSize={15} fontWeight={400} color={COLORS.text.primary}>
+          <StyledText fontSize={13} fontWeight={400} color={COLORS.text.primary}>
             {formattedBarcode}
           </StyledText>
         </BarcodeText>

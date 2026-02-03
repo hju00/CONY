@@ -12,16 +12,8 @@ import { getMyGifticons } from '@/api/gifticon/gifticonApi';
 import { GifticonListResponseDto } from '@/types/gifticon/gifticon';
 import { calculateDaysUntilExpiration } from '@/utils/DayUtils';
 
-const ContentArea = styled.View`
-  flex-direction: column;
-`;
-
 const GradientContainer = styled.View`
-  padding-bottom: 32px;
-`;
-
-const LandingViewContainer = styled.View`
-  background-color: #f5f5f5;
+  padding-top: 5%;
   padding-bottom: 32px;
 `;
 
@@ -80,32 +72,32 @@ const MainPage = () => {
       <TitleContainer>
         <TitleRow>
           <StyledText
-            fontSize={23}
+            fontSize={18}
             fontWeight={900}
-            color={isAtTop ? COLORS.white : COLORS.text.primary}
+            color={COLORS.text.white}
           >
             {name}
           </StyledText>
           <StyledText
-            fontSize={23}
+            fontSize={18}
             fontWeight={600}
-            color={isAtTop ? COLORS.white : COLORS.text.primary}
+            color={COLORS.text.white}
           >
             님
           </StyledText>
         </TitleRow>
         <TitleRow2>
           <StyledText
-            fontSize={30}
+            fontSize={24}
             fontWeight={900}
-            color={isAtTop ? COLORS.white : COLORS.primary}
+            color={COLORS.text.white}
           >
             지금 쓰기 좋은 쿠폰
           </StyledText>
           <StyledText
-            fontSize={30}
+            fontSize={24}
             fontWeight={600}
-            color={isAtTop ? COLORS.white : COLORS.text.primary}
+            color={COLORS.text.white}
           >
             이에요
           </StyledText>
@@ -138,7 +130,6 @@ const MainPage = () => {
 
   return (
     <MainLayout onScroll={handleScroll} isAtTop={isAtTop}>
-      {isAtTop ? (
         <LinearGradient
           colors={[COLORS.primary, '#f5f5f5', 'rgba(224, 224, 224, 0)']}
           locations={[0, 0.75, 1]}
@@ -154,18 +145,9 @@ const MainPage = () => {
             )}
           </GradientContainer>
         </LinearGradient>
-      ) : (
-        <LandingViewContainer>
-          <MainTitleContainer>
-            {mainTitle(userName)}
-          </MainTitleContainer>
-          {coupons.length > 0 && (
-            <MainGiftCardCarousel coupons={coupons.slice(0, 5)} />
-          )}
-        </LandingViewContainer>
-      )}
+      
       {coupons.length > 0 && (
-        <View style={{ marginTop: 32 }}>
+        <View >
           <CouponList
             coupons={coupons}
             title="근처 사용 가능 쿠폰"

@@ -5,7 +5,7 @@ import Folder from './atomic/Folder';
 import { FolderData } from '@/types/coupon/coupon';
 import { COLORS } from '@/constants/colors';
 import { StyledText } from '@/utils/StyledText';
-import { createRoom } from '@/api/room/roomApi';
+import { createRoom, joinRoomByCode } from '@/api/room/roomApi';
 import { Svg, Path } from 'react-native-svg';
 
 const Container = styled.View`
@@ -74,6 +74,15 @@ const ModalButton = styled.TouchableOpacity<{ variant?: 'cancel' | 'confirm' }>`
     props.variant === 'confirm' ? COLORS.primary : COLORS.background.lightGray};
 `;
 
+const OptionButton = styled.TouchableOpacity`
+  padding-vertical: 16px;
+  padding-horizontal: 20px;
+  border-radius: 8px;
+  background-color: ${COLORS.background.lightGray};
+  margin-bottom: 12px;
+  align-items: center;
+`;
+
 const PlusIcon = () => (
   <Svg width={24} height={24} viewBox="0 0 24 24" fill="none" stroke={COLORS.background.lightGray} strokeWidth={2}>
     <Path d="M12 5v14M5 12h14" />
@@ -88,8 +97,11 @@ interface FolderListProps {
 }
 
 const FolderList = ({ folders, onFolderClick, onFolderLongPress, onRoomCreated }: FolderListProps) => {
+  const [isSelectModalOpen, setIsSelectModalOpen] = useState(false);
   const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
+  const [isJoinModalOpen, setIsJoinModalOpen] = useState(false);
   const [newRoomName, setNewRoomName] = useState('');
+  const [joinRoomCode, setJoinRoomCode] = useState('');
 
   const handleFolderClick = (folderId: string) => {
     onFolderClick?.(folderId);
@@ -123,6 +135,30 @@ const FolderList = ({ folders, onFolderClick, onFolderLongPress, onRoomCreated }
     }
   };
 
+  const handleJoinRoom = async () => {
+    if (!joinRoomCode.trim()) {
+      Alert.alert('알림', '초대 코드를 입력해주세요.');
+      return;
+    }
+
+    try {
+      await joinRoomByCode(joinRoomCode.trim().toUpperCase());
+      Alert.alert('알림', '공유방에 참여했습니다.', [
+        {
+          text: '확인',
+          onPress: () => {
+            setIsJoinModalOpen(false);
+            setJoinRoomCode('');
+            onRoomCreated?.(); // 목록 새로고침
+          },
+        },
+      ]);
+    } catch (error: any) {
+      console.error('공유방 참여 실패:', error);
+      Alert.alert('오류', `공유방 참여에 실패했습니다.\n${error?.message || '알 수 없는 오류가 발생했습니다.'}`);
+    }
+  };
+
   return (
     <>
       <ScrollView
@@ -142,13 +178,67 @@ const FolderList = ({ folders, onFolderClick, onFolderLongPress, onRoomCreated }
           ))}
           {/* 폴더 추가 버튼 */}
           <AddButton
-            onPress={() => setIsCreateModalOpen(true)}
+            onPress={() => setIsSelectModalOpen(true)}
             activeOpacity={0.7}
           >
             <PlusIcon />
           </AddButton>
         </Container>
       </ScrollView>
+
+      {/* 선택 모달 (생성하기/참여하기 선택) */}
+      <Modal
+        visible={isSelectModalOpen}
+        transparent
+        animationType="fade"
+        onRequestClose={() => setIsSelectModalOpen(false)}
+      >
+        <ModalOverlay
+          activeOpacity={1}
+          onPress={() => setIsSelectModalOpen(false)}
+        >
+          <ModalContent
+            activeOpacity={1}
+            onPress={(e) => e.stopPropagation()}
+          >
+            <StyledText fontSize={18} fontWeight={700} color={COLORS.text.primary} style={{ marginBottom: 20 }}>
+              공유방 추가
+            </StyledText>
+            <OptionButton
+              onPress={() => {
+                setIsSelectModalOpen(false);
+                setIsCreateModalOpen(true);
+              }}
+              activeOpacity={0.7}
+            >
+              <StyledText fontSize={16} fontWeight={600} color={COLORS.text.primary}>
+                새 공유방 만들기
+              </StyledText>
+            </OptionButton>
+            <OptionButton
+              onPress={() => {
+                setIsSelectModalOpen(false);
+                setIsJoinModalOpen(true);
+              }}
+              activeOpacity={0.7}
+            >
+              <StyledText fontSize={16} fontWeight={600} color={COLORS.text.primary}>
+                초대코드로 참여하기
+              </StyledText>
+            </OptionButton>
+            <ButtonGroup style={{ marginTop: 8 }}>
+              <ModalButton
+                variant="cancel"
+                onPress={() => setIsSelectModalOpen(false)}
+              >
+                <StyledText fontSize={14} fontWeight={600} color={COLORS.text.primary}>
+                  취소
+                </StyledText>
+              </ModalButton>
+            </ButtonGroup>
+          </ModalContent>
+        </ModalOverlay>
+      </Modal>
 
       {/* 공유방 생성 모달 */}
       <Modal
@@ -193,6 +283,58 @@ const FolderList = ({ folders, onFolderClick, onFolderLongPress, onRoomCreated }
               >
                 <StyledText fontSize={14} fontWeight={600} color={COLORS.white}>
                   생성
+                </StyledText>
+              </ModalButton>
+            </ButtonGroup>
+          </ModalContent>
+        </ModalOverlay>
+      </Modal>
+
+      {/* 초대코드로 참여 모달 */}
+      <Modal
+        visible={isJoinModalOpen}
+        transparent
+        animationType="fade"
+        onRequestClose={() => setIsJoinModalOpen(false)}
+      >
+        <ModalOverlay
+          activeOpacity={1}
+          onPress={() => setIsJoinModalOpen(false)}
+        >
+          <ModalContent
+            activeOpacity={1}
+            onPress={(e) => e.stopPropagation()}
+          >
+            <StyledText fontSize={18} fontWeight={700} color={COLORS.text.primary}>
+              초대코드로 참여하기
+            </StyledText>
+            <RoomNameInput
+              value={joinRoomCode}
+              onChangeText={(text) => setJoinRoomCode(text.toUpperCase())}
+              placeholder="초대 코드를 입력하세요"
+              placeholderTextColor={COLORS.text.secondary}
+              autoFocus
+              maxLength={8}
+              autoCapitalize="characters"
+            />
+            <ButtonGroup>
+              <ModalButton
+                variant="cancel"
+                onPress={() => {
+                  setIsJoinModalOpen(false);
+                  setJoinRoomCode('');
+                }}
+              >
+                <StyledText fontSize={14} fontWeight={600} color={COLORS.text.primary}>
+                  취소
+                </StyledText>
+              </ModalButton>
+              <ModalButton
+                variant="confirm"
+                onPress={handleJoinRoom}
+              >
+                <StyledText fontSize={14} fontWeight={600} color={COLORS.white}>
+                  참여
                 </StyledText>
               </ModalButton>
             </ButtonGroup>

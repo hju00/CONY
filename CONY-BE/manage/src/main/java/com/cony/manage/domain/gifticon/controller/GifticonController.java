@@ -57,7 +57,7 @@ public class GifticonController implements GifticonControllerDocs {
             @RequestParam(value = "requests", required = false) String requestsString,
             @RequestPart(value = "image", required = false) MultipartFile image,
             @RequestPart(value = "thumbnail", required = false) MultipartFile thumbnail,
-             @AuthUser Long userId) {
+            @AuthUser Long userId) {
 
         try {
             log.info("=== Multipart 요청 수신 ===");
@@ -181,17 +181,9 @@ public class GifticonController implements GifticonControllerDocs {
     }
 
     @Override
-    @PostMapping("/{gifticonId}/cancel")
-    public ApiResponse<Void> cancelUseGifticonProduct(@PathVariable Long gifticonId, @AuthUser Long userId) {
-        gifticonService.cancelUseGifticon(gifticonId, userId, true);
-
-        return ApiResponse.success("사용 이력이 취소 되었습니다");
-    }
-
-    @Override
     @PostMapping("/log/{logId}/cancel")
-    public ApiResponse<Void> cancelUseGifticon(@PathVariable Long logId, @AuthUser Long userId) {
-        gifticonService.cancelUseGifticon(logId, userId, false);
+    public ApiResponse<Void> cancelUseGifticon(@PathVariable Long logId, @RequestBody GifticonCancelRequest request, @AuthUser Long userId) {
+        gifticonService.cancelUseGifticon(logId, userId, request.isProduct()); // request.isProduct()가 true 라면 logId가 아닌 gifticonId임.
 
         return ApiResponse.success("사용 이력이 취소 되었습니다.");
     }

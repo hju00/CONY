@@ -19,4 +19,15 @@ public class AiServerProperties {
     public String getAnalyzeUrl() {
         return url + "/ocr";
     }
+
+    /**
+     * AI 임베딩 생성 및 수정 URL
+     */
+    public String getEmbeddingUpsertUrl(Long saleId) {
+        return url + "/embedding/" + saleId;
+    }
+
+    public String getEmbeddingStatusUpdateUrl(Long saleId) {
+        return url + "/embedding/" + saleId + "/status";
+    }
 }

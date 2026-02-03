@@ -34,6 +34,9 @@ public enum ErrorCode {
     // Geofence
     INVALID_COORDINATES(HttpStatus.BAD_REQUEST, "F001", "위도, 경도 값이 잘못되었습니다."),
 
+    // Room
+    ROOM_NOT_FOUND(HttpStatus.NOT_FOUND, "R001", "방을 찾을 수 없습니다."),
+
     // User Withdrawal
     CANNOT_WITHDRAW(HttpStatus.BAD_REQUEST, "U004", "탈퇴할 수 없습니다."),
     USER_ALREADY_WITHDRAWN(HttpStatus.BAD_REQUEST, "U005", "이미 탈퇴한 회원입니다."),

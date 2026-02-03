@@ -27,4 +27,6 @@ public interface GifticonService {
 
     // 내부 호출용 (Batch)
     List<GifticonResponseDto> getGifticonsByIds(List<Long> gifticonIds);
+    // 알림 관련
+    void sendExpirationNotifications();
 }

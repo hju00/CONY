@@ -108,7 +108,7 @@ const HorizontalGiftCard = ({ coupon, filter }: HorizontalGiftCardProps) => {
   const navigation = useNavigation();
   const daysUntilExpiration = calculateDaysUntilExpiration(coupon.expiryDate);
   const originalPrice = 'originalPrice' in coupon ? coupon.originalPrice : 0;
-  const hasValidPrice = originalPrice > 0;
+  const hasValidPrice = originalPrice && originalPrice > 0;
   const formattedPrice = hasValidPrice ? originalPrice.toLocaleString('ko-KR') : '';
 
   // 사용 완료 또는 만료 여부 확인
@@ -155,15 +155,7 @@ const HorizontalGiftCard = ({ coupon, filter }: HorizontalGiftCardProps) => {
             style={styles.productImage}
             resizeMode="cover"
             onError={(error: any) => {
-              console.warn('이미지 로딩 실패');
-              console.warn('URL:', imageUri);
-              console.warn('에러:', error?.nativeEvent || error);
-            }}
-            onLoad={() => {
-              console.log('이미지 로딩 성공');
-            }}
-            onLoadStart={() => {
-              console.log('이미지 로딩 시작');
+              console.warn('이미지 로딩 실패:', imageUri, error);
             }}
           />
         ) : (

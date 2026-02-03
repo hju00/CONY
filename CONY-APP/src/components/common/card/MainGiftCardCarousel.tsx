@@ -5,8 +5,8 @@ import MainGiftCard from './atomic/MainGiftCard';
 import { COLORS } from '@/constants/colors';
 
 const { width: SCREEN_WIDTH } = Dimensions.get('window');
-const CARD_WIDTH = 300;
-const CARD_SPACING = 20;
+const CARD_WIDTH = 260;
+const CARD_SPACING = 16;
 
 interface MainGiftCardCarouselProps {
   coupons: (GifticonDetailResponseDto | GifticonListResponseDto)[];
@@ -36,13 +36,12 @@ const MainGiftCardCarousel = ({ coupons }: MainGiftCardCarouselProps) => {
 const styles = StyleSheet.create({
   container: {
     width: '100%',
-    
-    paddingBottom: 32,
-    minHeight: 450,
+    paddingBottom: 24,
+    minHeight: 400,
   },
   scrollContent: {
     paddingHorizontal: (SCREEN_WIDTH - CARD_WIDTH) / 2,
-    paddingVertical: 30,
+    paddingVertical: 24,
   },
   cardWrapper: {
     width: CARD_WIDTH,

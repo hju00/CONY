@@ -1,37 +1,27 @@
-import React, { ReactNode } from 'react';
-import { View, StyleSheet, ScrollView } from 'react-native';
+import React, { ReactNode, useState } from 'react';
+import styled from 'styled-components/native';
 import Header from '@/components/common/header/Header';
 import Footer from '@/components/common/footer/Footer';
 import { COLORS } from '@/constants/colors';
 
-const styles = StyleSheet.create({
-  container: {
-    flex: 1,
+const Container = styled.View`
+  flex: 1;
+`;
+
+
+const ContentSection = styled.ScrollView.attrs({
+  contentContainerStyle: {
+    paddingBottom: '5%',
   },
-  headerSection: {
-    borderBottomColor: COLORS.background.lightGray,
-  },
-  headerSectionAtTop: {
-    borderBottomWidth: 0,
-    backgroundColor: COLORS.primary,
-  },
-  headerSectionScrolled: {
-    borderBottomWidth: 1,
-    backgroundColor: COLORS.white,
-  },
-  contentSection: {
-    flex: 1,
-  },
-  footerSection: {
-    borderTopWidth: 1,
-    borderTopColor: COLORS.background.lightGray,
-    backgroundColor: COLORS.white,
-  },
-});
+})`
+  flex: 1;
+`;
+
+
 
 interface MainLayoutProps {
   children: ReactNode;
-  headerType?: 'default' | 'back';
+  headerType?: 'default' | 'main' | 'back';
   headerTitle?: ReactNode;
   onBack?: () => void;
   onNotificationClick?: () => void;
@@ -42,7 +32,7 @@ interface MainLayoutProps {
 
 const MainLayout = ({
   children,
-  headerType = 'default',
+  headerType = 'main',
   headerTitle,
   onBack,
   onNotificationClick,
@@ -50,33 +40,34 @@ const MainLayout = ({
   onScroll,
   isAtTop = false,
 }: MainLayoutProps) => {
+  const [scrollTop, setScrollTop] = useState(0);
+
+  const handleScroll = (event: any) => {
+    const newScrollTop = event.nativeEvent.contentOffset.y;
+    setScrollTop(newScrollTop);
+    onScroll?.(newScrollTop);
+  };
+
   return (
-    <View style={styles.container}>
-      <View style={[styles.headerSection, isAtTop ? styles.headerSectionAtTop : styles.headerSectionScrolled]}>
-        <Header
-          type={headerType}
-          title={headerTitle}
-          onBack={onBack}
-          onNotificationClick={onNotificationClick}
-          onProfileClick={onProfileClick}
-          isAtTop={isAtTop}
-        />
-      </View>
-      <ScrollView
-        style={styles.contentSection}
+    <Container>
+      <Header
+        type={headerType}
+        title={headerTitle}
+        onBack={onBack}
+        onNotificationClick={onNotificationClick}
+        onProfileClick={onProfileClick}
+        isAtTop={isAtTop}
+        scrollTop={scrollTop}
+      />
+      <ContentSection
         showsVerticalScrollIndicator={false}
-        onScroll={(event) => {
-          const scrollTop = event.nativeEvent.contentOffset.y;
-          onScroll?.(scrollTop);
-        }}
+        onScroll={handleScroll}
         scrollEventThrottle={16}
       >
         {children}
-      </ScrollView>
-      <View style={styles.footerSection}>
+      </ContentSection>
         <Footer />
-      </View>
-    </View>
+    </Container>
   );
 };
 

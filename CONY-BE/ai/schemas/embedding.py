@@ -5,6 +5,7 @@ class SaleStatus(str, Enum):
     ON_SALE = "ON_SALE"
     PENDING = "PENDING"
     SOLD_OUT = "SOLD_OUT"
+    CANCELED = "CANCELED"
 
 class UpsertRequest(BaseModel):
     content_text: str

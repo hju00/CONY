@@ -54,7 +54,13 @@ public enum ErrorCode {
     REPORT_ALREADY_PROCESSED(HttpStatus.BAD_REQUEST, "R004", "이미 처리된 신고입니다."),
 
     // Forbidden
-    FORBIDDEN_USER(HttpStatus.FORBIDDEN, "F001", "접근 권한이 없습니다.");
+    FORBIDDEN_USER(HttpStatus.FORBIDDEN, "F001", "접근 권한이 없습니다."),
+
+    // Embedding
+    AI_SERVER_ERROR(HttpStatus.INTERNAL_SERVER_ERROR, "AI001", "AI 서버 연동 오류입니다."),
+    AI_EMBEDDING_UPSERT_FAILED(HttpStatus.INTERNAL_SERVER_ERROR, "AI002", "임베딩 생성/수정 실패"),
+    AI_EMBEDDING_STATUS_UPDATE_FAILED(HttpStatus.INTERNAL_SERVER_ERROR, "AI003", "임베딩 상태 변경 실패");
+
 
     private final HttpStatus status;
     private final String code;          // 에러 분기용 코드

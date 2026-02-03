@@ -5,6 +5,7 @@ import { StyledText } from '@/utils/StyledText';
 import { getRoomDetail } from '@/api/room/roomApi';
 import { RoomResponseDto } from '@/types/room/room';
 import { Svg, Path, Circle } from 'react-native-svg';
+import * as Clipboard from '@react-native-clipboard/clipboard';
 
 const styles = StyleSheet.create({
   modalOverlay: {
@@ -139,10 +140,17 @@ const RoomDetailModal = ({ visible, roomId, onClose }: RoomDetailModalProps) => 
   };
 
   const handleCopyInviteCode = () => {
-    if (roomDetail?.roomCode) {
-      // 클립보드 복사 기능은 react-native-clipboard 또는 expo-clipboard 필요
-      // 일단 Alert로 표시
-      Alert.alert('초대 코드', `초대 코드: ${roomDetail.roomCode}\n\n이 코드를 복사하여 공유하세요.`);
+    if (!roomDetail?.roomCode) {
+      Alert.alert('알림', '초대 코드가 없습니다.');
+      return;
+    }
+
+    try {
+      Clipboard.setString(roomDetail.roomCode);
+      Alert.alert('복사 완료', '초대 코드가 클립보드에 복사되었습니다.');
+    } catch (error) {
+      console.error('클립보드 복사 실패:', error);
+      Alert.alert('오류', '초대 코드 복사에 실패했습니다.');
     }
   };
 

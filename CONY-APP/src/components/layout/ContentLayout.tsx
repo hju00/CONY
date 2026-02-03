@@ -1,28 +1,31 @@
 import React, { ReactNode } from 'react';
-import { View, StyleSheet, ScrollView } from 'react-native';
+import { Dimensions } from 'react-native';
+import styled from 'styled-components/native';
 import Header from '../common/header/Header';
 import Footer from '../common/footer/Footer';
 import { COLORS } from '../../constants/colors';
 
-const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    width: '100%',
+
+const Container = styled.View`
+  flex: 1;
+  width: 100%;
+  background-color: '#f5f5f5';
+`;
+
+const HeaderSection = styled.View`
+  width: 100%;
+  background-color: ${COLORS.white};
+`;
+
+const ContentSection = styled.ScrollView.attrs({
+  contentContainerStyle: {
+    paddingTop: '10%',
+    paddingBottom: '5%',
   },
-  headerSection: {
-    width: '100%',
-    borderBottomWidth: 1,
-    borderBottomColor: COLORS.background.lightGray,
-  },
-  contentSection: {
-    flex: 1,
-  },
-  footerSection: {
-    width: '100%',
-    borderTopWidth: 1,
-    borderTopColor: COLORS.background.lightGray,
-  },
-});
+})`
+  flex: 1;
+`;
+
 
 interface ContentLayoutProps {
   children: ReactNode;
@@ -42,8 +45,8 @@ const ContentLayout = ({
   onProfileClick,
 }: ContentLayoutProps) => {
   return (
-    <View style={styles.container}>
-      <View style={styles.headerSection}>
+    <Container>
+      <HeaderSection>
         <Header
           type={headerType}
           title={headerTitle}
@@ -51,14 +54,12 @@ const ContentLayout = ({
           onNotificationClick={onNotificationClick}
           onProfileClick={onProfileClick}
         />
-      </View>
-      <ScrollView style={styles.contentSection} showsVerticalScrollIndicator={false}>
+      </HeaderSection>
+      <ContentSection showsVerticalScrollIndicator={false}>
         {children}
-      </ScrollView>
-      <View style={styles.footerSection}>
-        <Footer />
-      </View>
-    </View>
+      </ContentSection>
+      <Footer />
+    </Container>
   );
 };
 

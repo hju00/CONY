@@ -1,5 +1,5 @@
 import React from 'react';
-import { View, StyleSheet, TouchableOpacity, Image } from 'react-native';
+import { View, StyleSheet, TouchableOpacity, Image, Alert } from 'react-native';
 import { COLORS } from '@/constants/colors';
 import { StyledText } from '@/utils/StyledText';
 import { Svg, Path, Rect } from 'react-native-svg';
@@ -79,20 +79,25 @@ interface ShareCouponProps {
 }
 
 const ShareCoupon = ({
-  invitationCode = 'AD21F8',
+  invitationCode,
   invitedCount = 0,
   onShareClick,
   onEditClick,
   onCopyClick,
 }: ShareCouponProps) => {
   const handleCopy = () => {
-    if (invitationCode) {
-      try {
-        Clipboard.setString(invitationCode);
-        onCopyClick?.();
-      } catch (error) {
-        console.error('클립보드 복사 실패:', error);
-      }
+    if (!invitationCode) {
+      Alert.alert('알림', '초대 코드가 없습니다.');
+      return;
+    }
+
+    try {
+      Clipboard.setString(invitationCode);
+      Alert.alert('복사 완료', '초대 코드가 클립보드에 복사되었습니다.');
+      onCopyClick?.();
+    } catch (error) {
+      console.error('클립보드 복사 실패:', error);
+      Alert.alert('오류', '초대 코드 복사에 실패했습니다.');
     }
   };
 
@@ -127,25 +132,30 @@ const ShareCoupon = ({
         </TouchableOpacity>
       </TouchableOpacity>
 
-      <TouchableOpacity style={styles.section} onPress={handleCopy}>
-        <StyledText fontSize={14} fontWeight={400} color={COLORS.text.secondary}>
-          초대 코드
-        </StyledText>
-        <View style={styles.codeText}>
-          <StyledText fontSize={16} fontWeight={700} color={COLORS.text.primary}>
-            {invitationCode}
-          </StyledText>
-        </View>
-        <TouchableOpacity
-          style={styles.iconButton}
-          onPress={(e) => {
-            e.stopPropagation();
-            handleCopy();
-          }}
+      <View style={styles.section}>
+        <TouchableOpacity 
+          style={{ flexDirection: 'row', alignItems: 'center', gap: 12, flex: 1 }}
+          onPress={handleCopy}
+          disabled={!invitationCode}
         >
-          <CopyIcon />
+          <StyledText fontSize={14} fontWeight={400} color={COLORS.text.secondary}>
+            초대 코드
+          </StyledText>
+          <View style={styles.codeText}>
+            <StyledText fontSize={16} fontWeight={700} color={invitationCode ? COLORS.text.primary : COLORS.text.secondary}>
+              {invitationCode || '코드 없음'}
+            </StyledText>
+          </View>
         </TouchableOpacity>
-      </TouchableOpacity>
+        {invitationCode && (
+          <TouchableOpacity
+            style={styles.iconButton}
+            onPress={handleCopy}
+          >
+            <CopyIcon />
+          </TouchableOpacity>
+        )}
+      </View>
     </View>
   );
 };

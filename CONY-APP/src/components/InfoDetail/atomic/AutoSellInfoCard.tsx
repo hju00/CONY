@@ -4,7 +4,7 @@ import { COLORS } from '@/constants/colors';
 import { StyledText } from '@/utils/StyledText';
 
 const Container = styled.View`
-  width: 80%;
+  width: 90%;
   align-items: center;
   padding: 10px 0;
   shadow-color: #000;

@@ -7,6 +7,7 @@ const styles = StyleSheet.create({
   container: {
     alignItems: 'center',
     gap: 8,
+    width: 60,
   },
   iconButton: (isSelected: boolean) => ({
     width: 60,
@@ -22,6 +23,11 @@ const styles = StyleSheet.create({
     width: 60,
     height: 60,
     resizeMode: 'contain',
+  },
+  labelContainer: {
+    width: 60,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
 });
 
@@ -51,13 +57,17 @@ const BrandButton = ({
           />
         )}
       </TouchableOpacity>
-      <StyledText
-        fontSize={12}
-        fontWeight={isSelected ? 900 : 400}
-        color={COLORS.text.primary}
-      >
-        {label}
-      </StyledText>
+      <View style={styles.labelContainer}>
+        <StyledText
+          fontSize={12}
+          fontWeight={isSelected ? 900 : 400}
+          color={COLORS.text.primary}
+          style={{ textAlign: 'center' }}
+          numberOfLines={2}
+        >
+          {label}
+        </StyledText>
+      </View>
     </View>
   );
 };

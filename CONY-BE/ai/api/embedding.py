@@ -20,7 +20,7 @@ def upsert_embedding_by_sale_id(sale_id: int, request: UpsertRequest):
 
 
 # 판매 상태 변경 (임베딩 재계산 없음)
-@router.patch("/{sale_id}/status", response_model=Response)
+@router.put("/{sale_id}/status", response_model=Response)
 def update_embedding_status_by_sale_id(sale_id: int, request: StatusUpdateRequest):
     try:
         return update_embedding_status(

@@ -13,6 +13,7 @@ import com.cony.payment.domain.sale.repository.SaleSpecification;
 import com.cony.payment.domain.user.repository.UserRepository;
 import com.cony.payment.global.error.CustomException;
 import com.cony.payment.global.error.ErrorCode;
+import com.cony.payment.infrastructure.ai.client.AiClient;
 import com.cony.payment.infrastructure.manage.client.ManageClient;
 import com.cony.payment.infrastructure.manage.dto.GifticonResponse;
 import lombok.RequiredArgsConstructor;
@@ -46,6 +47,7 @@ public class SaleService {
     private final SaleRepository saleRepository;
     private final UserRepository userRepository;
     private final ManageClient manageClient;
+    private final AiClient aiClient;
     private final StringRedisTemplate redisTemplate;
 
     private static final double SEARCH_RADIUS_KM = 5.0; // 거리순 검색 반경 (km)
@@ -87,6 +89,18 @@ public class SaleService {
                 .build();
 
         saleRepository.save(sale);
+
+        // 판매 등록 시 임베딩 벡터 생성
+        try {
+            if (gifticon == null) {
+                gifticon = manageClient.getGifticon(sale.getGifticonId());
+            }
+            String contentText = buildEmbeddingContent(gifticon, sale);
+            aiClient.upsertEmbedding(sale.getId(), contentText, sale.getStatus().name());
+        } catch (Exception e) {
+            log.warn("AI 임베딩 upsert 실패: saleId={}, gifticonId={}, reason={}",
+                    sale.getId(), sale.getGifticonId(), e.getMessage());
+        }
 
         if (sale.getScheduledSaleDate() != null) {
             log.info("자동판매 대기 등록: saleId={}, sellerId={}, scheduledDate={}",
@@ -396,6 +410,14 @@ public class SaleService {
             throw new CustomException(ErrorCode.INVALID_SALE_STATUS);
         }
 
+        try {
+            // 판매 취소 시 임베딩에서는 벡터 값 삭제 하지 않고 CANCELED로 상태 변경
+            aiClient.updateEmbeddingStatus(sale.getId(), "CANCELED");
+        } catch (Exception e) {
+            log.warn("AI 임베딩 상태 변경 실패(판매 취소): saleId={}, reason={}",
+                    sale.getId(), e.getMessage());
+        }
+
         saleRepository.delete(sale);
         log.info("판매 취소(삭제) 완료: saleId={}, userId={}, status={}", saleId, userId, sale.getStatus());
     }
@@ -419,6 +441,14 @@ public class SaleService {
         }
 
         sale.startSale();
+        try {
+            // 판매 시작 시 임베딩 판매 상태 ON_SALE로 변경
+            aiClient.updateEmbeddingStatus(sale.getId(), SaleStatus.ON_SALE.name());
+        } catch (Exception e) {
+            log.warn("AI 임베딩 상태 변경 실패(판매 시작): saleId={}, reason={}",
+                    sale.getId(), e.getMessage());
+        }
+
         log.info("판매 시작 완료: saleId={}, userId={}", saleId, userId);
     }
 
@@ -456,6 +486,15 @@ public class SaleService {
         }
 
         sale.updatePrice(newSalePrice);
+        try {
+            // 판매 가격 수정 시 임베딩 벡터 재생성(업데이트)
+            GifticonResponse gifticon = manageClient.getGifticon(sale.getGifticonId());
+            String contentText = buildEmbeddingContent(gifticon, sale);
+            aiClient.upsertEmbedding(sale.getId(), contentText, sale.getStatus().name());
+        } catch (Exception e) {
+            log.warn("AI 임베딩 upsert 실패(가격 변경): saleId={}, gifticonId={}, reason={}",
+                    sale.getId(), sale.getGifticonId(), e.getMessage());
+        }
         log.info("판매글 수정 완료: saleId={}, newPrice={}", saleId, newSalePrice);
     }
 
@@ -560,5 +599,23 @@ public class SaleService {
             return 0;
         }
         return (int) Math.round((1 - (double) salePrice / originalPrice) * 100);
+    }
+
+    /**
+     * 임베딩 텍스트 정규화
+     */
+    private String buildEmbeddingContent(GifticonResponse gifticon, Sale sale) {
+        String category = safeText(gifticon != null ? gifticon.getCategoryName() : null);
+        String brand = safeText(gifticon != null ? gifticon.getBrandName() : null);
+        String product = safeText(gifticon != null ? gifticon.getProductName() : null);
+        String expiry = gifticon != null && gifticon.getExpiryDate() != null ? gifticon.getExpiryDate().toString() : "";
+        Integer discountRate = sale.getDiscountRate() != null ? sale.getDiscountRate() : 0;
+
+        return String.format("[%s] %s %s (부가 정보: %d%% 할인, 유효기간 %s)",
+                category, brand, product, discountRate, expiry);
+    }
+
+    private String safeText(String value) {
+        return value != null ? value : "";
     }
 }

@@ -6,11 +6,10 @@ const styles = StyleSheet.create({
   container: {
     flexDirection: 'row',
     paddingHorizontal: 20,
-    gap: '5%',
+    gap: 12,
   },
   buttonContainer: {
     flexDirection: 'row',
-    gap: 10,
   },
 });
 
@@ -22,7 +21,12 @@ const BrandFilterBar = ({ brands }: { brands: string[] }) => {
   };
 
   return (
-    <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.container}>
+    <ScrollView 
+      horizontal 
+      showsHorizontalScrollIndicator={false} 
+      style={styles.container}
+      contentContainerStyle={{ gap: 12 }}
+    >
       {brands.map((brand) => (
         <View key={brand} style={styles.buttonContainer}>
           <BrandButton

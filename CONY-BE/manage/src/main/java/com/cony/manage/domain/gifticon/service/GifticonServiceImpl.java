@@ -8,6 +8,7 @@ import com.cony.manage.domain.gifticon.enums.ImageType;
 import com.cony.manage.domain.gifticon.repository.*;
 import com.cony.manage.domain.user.entity.User;
 import com.cony.manage.domain.user.repository.UserRepository;
+import com.cony.manage.domain.user.service.FcmNotificationService;
 import com.cony.manage.domain.room.entity.Room;
 import com.cony.manage.domain.room.entity.RoomMember;
 import com.cony.manage.domain.room.enums.RoomRole;
@@ -60,6 +61,7 @@ public class GifticonServiceImpl implements GifticonService {
     private final FileUploader fileUploader;
     private final RestClient restClient;
     private final ObjectMapper objectMapper;
+    private final FcmNotificationService fcmNotificationService;
 
     @Value("${spring.cloud.aws.s3.bucket}")
     private String s3Bucket;
@@ -68,7 +70,7 @@ public class GifticonServiceImpl implements GifticonService {
     public List<GifticonAnalysisResponseDto> analyzeGifticon(List<MultipartFile> images) {
         List<GifticonAnalysisResponseDto> results = new ArrayList<>();
 
-        for(MultipartFile image : images) {
+        for (MultipartFile image : images) {
             String s3Key = fileUploader.upload(image, null);
 
             try {
@@ -81,7 +83,8 @@ public class GifticonServiceImpl implements GifticonService {
                         .contentType(MediaType.APPLICATION_JSON)
                         .body(ocrRequest)
                         .exchange((request, response) -> {
-                            if(response.getStatusCode().is4xxClientError() || response.getStatusCode().is5xxServerError()) {
+                            if (response.getStatusCode().is4xxClientError()
+                                    || response.getStatusCode().is5xxServerError()) {
                                 throw new CustomException(ErrorCode.INTERNAL_SERVER_ERROR);
                             }
 
@@ -92,11 +95,11 @@ public class GifticonServiceImpl implements GifticonService {
                         });
 
                 JsonNode rootNode = null;
-                if(responseBody != null && !responseBody.isEmpty()) {
+                if (responseBody != null && !responseBody.isEmpty()) {
                     rootNode = objectMapper.readTree(responseBody);
                 }
 
-                if(rootNode != null) {
+                if (rootNode != null) {
                     JsonNode fields = rootNode.path("data").path("fields");
 
                     GifticonAnalysisResponseDto.OcrFields ocrFields = GifticonAnalysisResponseDto.OcrFields.builder()
@@ -128,8 +131,7 @@ public class GifticonServiceImpl implements GifticonService {
                         "originalPrice",
                         "expiryDate",
                         "gifticonType",
-                        "barcodeNumber"
-                );
+                        "barcodeNumber");
 
                 // 2. 값은 모두 비어있는(null) 필드 객체 생성
                 GifticonAnalysisResponseDto.OcrFields emptyFields = GifticonAnalysisResponseDto.OcrFields.builder()
@@ -152,8 +154,8 @@ public class GifticonServiceImpl implements GifticonService {
      */
     private String uploadImage(MultipartFile image, Long userId, String type) {
         try {
-            log.info("공유 {} 이미지 파일 업로드 시작: originalFilename={}, size={}, contentType={}", 
-                type, image.getOriginalFilename(), image.getSize(), image.getContentType());
+            log.info("공유 {} 이미지 파일 업로드 시작: originalFilename={}, size={}, contentType={}",
+                    type, image.getOriginalFilename(), image.getSize(), image.getContentType());
             String s3Key = fileUploader.upload(image, userId);
             log.info("공유 {} 이미지 파일 업로드 완료: s3Key={}", type, s3Key);
             return s3Key;
@@ -168,8 +170,8 @@ public class GifticonServiceImpl implements GifticonService {
      */
     private String uploadThumbnail(MultipartFile thumbnail, Long userId) {
         try {
-            log.info("공유 썸네일 이미지 파일 업로드 시작: originalFilename={}, size={}, contentType={}", 
-                thumbnail.getOriginalFilename(), thumbnail.getSize(), thumbnail.getContentType());
+            log.info("공유 썸네일 이미지 파일 업로드 시작: originalFilename={}, size={}, contentType={}",
+                    thumbnail.getOriginalFilename(), thumbnail.getSize(), thumbnail.getContentType());
             String s3Key = fileUploader.upload(thumbnail, userId);
             log.info("공유 썸네일 이미지 파일 업로드 완료: s3Key={}", s3Key);
             return s3Key;
@@ -182,61 +184,62 @@ public class GifticonServiceImpl implements GifticonService {
 
     @Override
     @Transactional
-    public List<Long> registerGifticon(List<GifticonRegisterRequestDto> requests, Long userId, MultipartFile image, MultipartFile thumbnail) {
+    public List<Long> registerGifticon(List<GifticonRegisterRequestDto> requests, Long userId, MultipartFile image,
+            MultipartFile thumbnail) {
         User user = userRepository.findById(userId)
                 .orElseThrow(() -> new CustomException(ErrorCode.USER_NOT_FOUND));
 
         // 이미지와 썸네일은 먼저 한 번만 업로드 (여러 쿠폰 등록 시 첫 번째 쿠폰에만 사용)
-        final String sharedS3Key = (image != null && !image.isEmpty()) ? 
-            uploadImage(image, userId, "원본") : null;
-        
-        final String sharedThumbnailS3Key = (thumbnail != null && !thumbnail.isEmpty()) ? 
-            uploadThumbnail(thumbnail, userId) : null;
+        final String sharedS3Key = (image != null && !image.isEmpty()) ? uploadImage(image, userId, "원본") : null;
+
+        final String sharedThumbnailS3Key = (thumbnail != null && !thumbnail.isEmpty())
+                ? uploadThumbnail(thumbnail, userId)
+                : null;
 
         // 각 쿠폰에 대해 등록 (첫 번째 쿠폰에만 이미지 연결)
         final AtomicBoolean isFirstRequest = new AtomicBoolean(true); // 첫 번째 요청인지 추적
         return requests.stream().map(request -> {
             // 필수 필드 검증
-            if(request.getBrandName() == null || request.getBrandName().trim().isEmpty()) {
+            if (request.getBrandName() == null || request.getBrandName().trim().isEmpty()) {
                 log.warn("브랜드명이 없습니다.");
                 throw new CustomException(ErrorCode.INVALID_INPUT_VALUE);
             }
-            if(request.getProductName() == null || request.getProductName().trim().isEmpty()) {
+            if (request.getProductName() == null || request.getProductName().trim().isEmpty()) {
                 log.warn("상품명이 없습니다.");
                 throw new CustomException(ErrorCode.INVALID_INPUT_VALUE);
             }
-            if(request.getBarcodeNumber() == null || request.getBarcodeNumber().trim().isEmpty()) {
+            if (request.getBarcodeNumber() == null || request.getBarcodeNumber().trim().isEmpty()) {
                 log.warn("바코드 번호가 없습니다.");
                 throw new CustomException(ErrorCode.INVALID_INPUT_VALUE);
             }
-            if(request.getExpiryDate() == null) {
+            if (request.getExpiryDate() == null) {
                 log.warn("유효기간이 없습니다.");
                 throw new CustomException(ErrorCode.INVALID_INPUT_VALUE);
             }
-            if(request.getOriginalPrice() == null || request.getOriginalPrice() <= 0) {
+            if (request.getOriginalPrice() == null || request.getOriginalPrice() <= 0) {
                 log.warn("원가가 없거나 0 이하입니다: {}", request.getOriginalPrice());
                 throw new CustomException(ErrorCode.INVALID_INPUT_VALUE);
             }
-            if(request.getType() == null) {
+            if (request.getType() == null) {
                 log.warn("기프티콘 타입이 없습니다.");
                 throw new CustomException(ErrorCode.INVALID_INPUT_VALUE);
             }
-        
-            if(request.getExpiryDate().isBefore(LocalDate.now())) {
+
+            if (request.getExpiryDate().isBefore(LocalDate.now())) {
                 log.warn("과거 날짜: {}", request.getExpiryDate());
                 throw new CustomException(ErrorCode.INVALID_INPUT_VALUE);
             }
 
             String s3Key = null;
             // 이미 업로드된 공유 이미지가 있으면 첫 번째 쿠폰에만 사용, 없으면 imageUrl 사용
-            if(sharedS3Key != null && isFirstRequest.get()) {
+            if (sharedS3Key != null && isFirstRequest.get()) {
                 // 첫 번째 쿠폰에만 공유 이미지 사용
                 s3Key = sharedS3Key;
                 log.info("첫 번째 쿠폰에 공유 원본 이미지 사용: s3Key={}", s3Key);
                 isFirstRequest.set(false); // 다음 요청부터는 이미지 사용 안 함
-            } else if(request.getImageUrl() != null && !request.getImageUrl().trim().isEmpty()) {
+            } else if (request.getImageUrl() != null && !request.getImageUrl().trim().isEmpty()) {
                 // imageUrl이 로컬 파일 경로가 아닌 경우에만 사용
-                if(!request.getImageUrl().startsWith("file://")) {
+                if (!request.getImageUrl().startsWith("file://")) {
                     log.info("이미지 URL에서 복사: {}", request.getImageUrl());
                     try {
                         s3Key = fileUploader.copyToPermanent(request.getImageUrl(), userId);
@@ -265,7 +268,7 @@ public class GifticonServiceImpl implements GifticonService {
                                             .build();
                                     return categoryRepository.save(newCategory);
                                 });
-                        
+
                         // 새 브랜드 생성
                         Brand newBrand = Brand.builder()
                                 .name(request.getBrandName())
@@ -289,7 +292,7 @@ public class GifticonServiceImpl implements GifticonService {
                                 .owner(user)
                                 .build();
                         Room savedRoom = roomRepository.save(defaultRoom);
-                        
+
                         // RoomMember 생성
                         RoomMember roomMember = RoomMember.builder()
                                 .room(savedRoom)
@@ -297,7 +300,7 @@ public class GifticonServiceImpl implements GifticonService {
                                 .role(RoomRole.OWNER)
                                 .build();
                         roomMemberRepository.save(roomMember);
-                        
+
                         return savedRoom;
                     });
 
@@ -321,7 +324,7 @@ public class GifticonServiceImpl implements GifticonService {
             Gifticon saved = gifticonRepository.save(gifticon);
 
             // 원본 이미지 저장
-            if(s3Key != null) {
+            if (s3Key != null) {
                 GifticonImage gifticonImage = GifticonImage.builder()
                         .gifticon(saved)
                         .imageUrl(s3Key)
@@ -338,7 +341,7 @@ public class GifticonServiceImpl implements GifticonService {
             // 썸네일 이미지 저장 (이미 업로드된 공유 썸네일 사용 - 첫 번째 쿠폰에만)
             // sharedS3Key를 사용한 경우에만 썸네일도 사용 (첫 번째 쿠폰)
             boolean useThumbnail = (sharedS3Key != null && sharedS3Key.equals(s3Key));
-            if(sharedThumbnailS3Key != null && useThumbnail) {
+            if (sharedThumbnailS3Key != null && useThumbnail) {
                 // 첫 번째 쿠폰에만 공유 썸네일 사용
                 try {
                     log.info("첫 번째 쿠폰에 공유 썸네일 이미지 사용: s3Key={}", sharedThumbnailS3Key);
@@ -366,17 +369,19 @@ public class GifticonServiceImpl implements GifticonService {
      * - Pageable: page(0부터), size(개수), sort(정렬) 정보를 담음
      */
     @Override
-    public Page<GifticonListResponseDto> getMyGifticons(Long userId, GifticonSearchCondition condition, Pageable pageable) {
+    public Page<GifticonListResponseDto> getMyGifticons(Long userId, GifticonSearchCondition condition,
+            Pageable pageable) {
 
         // [위치 기반 필터링]
-        if(condition.getLatitude() != null && condition.getLongitude() != null) {
+        if (condition.getLatitude() != null && condition.getLongitude() != null) {
             int radius = (condition.getRadius() != null) ? condition.getRadius().intValue() : 1000;
-            List<Long> nearbyBrands = storeGeoService.getNearbyBrandIds(condition.getLatitude(), condition.getLongitude(), radius);
+            List<Long> nearbyBrands = storeGeoService.getNearbyBrandIds(condition.getLatitude(),
+                    condition.getLongitude(), radius);
             condition.setNearbyBrandIds(nearbyBrands);
         }
 
         // 사용완료 된 기프티콘을 보여준다면 => 미사용, 사용중 기프티콘이 먼저 나오도록 함.
-        if(!Boolean.TRUE.equals(condition.getExcludeUsed())) {
+        if (!Boolean.TRUE.equals(condition.getExcludeUsed())) {
             Sort statusSort = Sort.by(Sort.Order.asc("statusOrder"));
 
             Sort finalSort = statusSort.and(pageable.getSort());
@@ -387,7 +392,7 @@ public class GifticonServiceImpl implements GifticonService {
         Specification<Gifticon> specification = GifticonSpecification.search(userId, condition);
 
         Page<Gifticon> gifticonPage = gifticonRepository.findAll(specification, pageable);
-        if(gifticonPage.isEmpty()) {
+        if (gifticonPage.isEmpty()) {
             return Page.empty(pageable);
         }
 
@@ -396,13 +401,27 @@ public class GifticonServiceImpl implements GifticonService {
                 .toList();
 
         // THUMBNAIL 이미지 먼저 조회
-        Map<Long, String> imageMap = gifticonImageRepository.findAllByGifticonIdIn(gifticonIds, ImageType.THUMBNAIL).stream()
+        Map<Long, String> thumbnailMap = gifticonImageRepository.findAllByGifticonIdIn(gifticonIds, ImageType.THUMBNAIL)
+                .stream()
                 .filter(img -> img.getS3Key() != null && !img.getS3Key().isEmpty())
                 .collect(Collectors.toMap(
                         img -> img.getGifticon().getId(),
                         img -> fileUploader.getPresignedUrl(img.getS3Key()),
-                        (existing, replacement) -> existing
-                ));
+                        (existing, replacement) -> existing));
+
+        // THUMBNAIL이 없는 경우 ORIGINAL 이미지 사용
+        Map<Long, String> originalMap = gifticonImageRepository.findAllByGifticonIdIn(gifticonIds, ImageType.ORIGINAL)
+                .stream()
+                .filter(img -> img.getS3Key() != null && !img.getS3Key().isEmpty())
+                .filter(img -> !thumbnailMap.containsKey(img.getGifticon().getId())) // THUMBNAIL이 없는 경우만
+                .collect(Collectors.toMap(
+                        img -> img.getGifticon().getId(),
+                        img -> fileUploader.getPresignedUrl(img.getS3Key()),
+                        (existing, replacement) -> existing));
+
+        // 두 맵을 합치기 (THUMBNAIL 우선)
+        Map<Long, String> imageMap = new HashMap<>(thumbnailMap);
+        imageMap.putAll(originalMap);
 
         return gifticonPage.map(g -> GifticonListResponseDto.builder()
                 .gifticonId(g.getId())
@@ -424,7 +443,7 @@ public class GifticonServiceImpl implements GifticonService {
         Gifticon gifticon = gifticonRepository.findById(gifticonId)
                 .orElseThrow(() -> new CustomException(ErrorCode.GIFTICON_NOT_FOUND));
 
-        if(!gifticon.getUser().getId().equals(userId)) {
+        if (!gifticon.getUser().getId().equals(userId)) {
             throw new CustomException(ErrorCode.FORBIDDEN_USER);
         }
 
@@ -433,8 +452,9 @@ public class GifticonServiceImpl implements GifticonService {
                 .orElse(null);
 
         List<GifticonUsageLogResponseDto> useLogs = new ArrayList<>();
-        if(gifticon.getGifticonType() == GifticonType.PREPAID) {
-            useLogs = gifticonUsageLogRepository.findByGifticonIdAndIsCanceledFalseOrderByCreatedAtDesc(gifticonId).stream()
+        if (gifticon.getGifticonType() == GifticonType.PREPAID) {
+            useLogs = gifticonUsageLogRepository.findByGifticonIdAndIsCanceledFalseOrderByCreatedAtDesc(gifticonId)
+                    .stream()
                     .map(l -> GifticonUsageLogResponseDto.builder()
                             .logId(l.getId())
                             .usedAmount(l.getUsedAmount())
@@ -466,11 +486,12 @@ public class GifticonServiceImpl implements GifticonService {
      */
     @Override
     @Transactional
-    public Long updateGifticon(Long gifticonId, Long userId, GifticonUpdateRequestDto request, MultipartFile image, MultipartFile thumbnail) {
+    public Long updateGifticon(Long gifticonId, Long userId, GifticonUpdateRequestDto request, MultipartFile image,
+            MultipartFile thumbnail) {
         Gifticon gifticon = gifticonRepository.findById(gifticonId)
                 .orElseThrow(() -> new CustomException(ErrorCode.GIFTICON_NOT_FOUND));
 
-        if(!gifticon.getUser().getId().equals(userId)) {
+        if (!gifticon.getUser().getId().equals(userId)) {
             throw new CustomException(ErrorCode.FORBIDDEN_USER);
         }
 
@@ -478,26 +499,26 @@ public class GifticonServiceImpl implements GifticonService {
                 .orElseThrow(() -> new CustomException(ErrorCode.INVALID_INPUT_VALUE));
         Category category = brand.getCategory();
 
-        gifticon.updateInformation(brand, category, request.getProductName(), request.getExpiryDate(), request.getOriginalPrice());
+        gifticon.updateInformation(brand, category, request.getProductName(), request.getExpiryDate(),
+                request.getOriginalPrice());
 
         // 자동판매 설정 업데이트
         gifticon.updateAutoSaleSetting(
                 request.getScheduledSaleDate(),
-                request.getPlannedSalePrice()
-        );
+                request.getPlannedSalePrice());
 
         // 원본 이미지 업데이트
-        if(image != null && !image.isEmpty()) {
+        if (image != null && !image.isEmpty()) {
             try {
-                log.info("기프티콘 수정 - 원본 이미지 파일 업로드 시작: originalFilename={}, size={}, contentType={}", 
-                    image.getOriginalFilename(), image.getSize(), image.getContentType());
+                log.info("기프티콘 수정 - 원본 이미지 파일 업로드 시작: originalFilename={}, size={}, contentType={}",
+                        image.getOriginalFilename(), image.getSize(), image.getContentType());
                 String s3Key = fileUploader.upload(image, userId);
                 log.info("기프티콘 수정 - 원본 이미지 파일 업로드 완료: s3Key={}", s3Key);
-                
+
                 // 기존 원본 이미지 삭제
                 gifticonImageRepository.findByGifticonIdAndImageType(gifticonId, ImageType.ORIGINAL)
                         .ifPresent(gifticonImageRepository::delete);
-                
+
                 // 새 원본 이미지 저장
                 GifticonImage gifticonImage = GifticonImage.builder()
                         .gifticon(gifticon)
@@ -514,17 +535,17 @@ public class GifticonServiceImpl implements GifticonService {
         }
 
         // 썸네일 이미지 업데이트
-        if(thumbnail != null && !thumbnail.isEmpty()) {
+        if (thumbnail != null && !thumbnail.isEmpty()) {
             try {
-                log.info("기프티콘 수정 - 썸네일 이미지 파일 업로드 시작: originalFilename={}, size={}, contentType={}", 
-                    thumbnail.getOriginalFilename(), thumbnail.getSize(), thumbnail.getContentType());
+                log.info("기프티콘 수정 - 썸네일 이미지 파일 업로드 시작: originalFilename={}, size={}, contentType={}",
+                        thumbnail.getOriginalFilename(), thumbnail.getSize(), thumbnail.getContentType());
                 String thumbnailS3Key = fileUploader.upload(thumbnail, userId);
                 log.info("기프티콘 수정 - 썸네일 이미지 파일 업로드 완료: s3Key={}", thumbnailS3Key);
-                
+
                 // 기존 썸네일 이미지 삭제
                 gifticonImageRepository.findByGifticonIdAndImageType(gifticonId, ImageType.THUMBNAIL)
                         .ifPresent(gifticonImageRepository::delete);
-                
+
                 // 새 썸네일 이미지 저장
                 GifticonImage thumbnailImage = GifticonImage.builder()
                         .gifticon(gifticon)
@@ -552,13 +573,13 @@ public class GifticonServiceImpl implements GifticonService {
         Gifticon gifticon = gifticonRepository.findById(gifticonId)
                 .orElseThrow(() -> new CustomException(ErrorCode.GIFTICON_NOT_FOUND));
 
-        if(!gifticon.getUser().getId().equals(userId)) {
+        if (!gifticon.getUser().getId().equals(userId)) {
             throw new CustomException(ErrorCode.FORBIDDEN_USER);
         }
 
         // 상품권이면 전액 사용, 금액권이면 프론트에서 넘어온 금액만큼 차감
         Integer amount = request.getAmount();
-        if(gifticon.getGifticonType() == GifticonType.PRODUCT) {
+        if (gifticon.getGifticonType() == GifticonType.PRODUCT) {
             amount = gifticon.getOriginalPrice();
         }
         gifticon.use(amount);
@@ -580,13 +601,13 @@ public class GifticonServiceImpl implements GifticonService {
     @Transactional
     public void cancelUseGifticon(Long logId, Long userId, boolean isProduct) {
         GifticonUsageLog useLog = null;
-        if(isProduct) {
+        if (isProduct) {
             Long gifticonId = logId;
 
             // 상품권 기프티콘이 아니라면 이력으로만 삭제해야함.
             Gifticon gifticon = gifticonRepository.findById(gifticonId)
                     .orElseThrow(() -> new CustomException(ErrorCode.GIFTICON_NOT_FOUND));
-            if(gifticon.getGifticonType() != GifticonType.PRODUCT) {
+            if (gifticon.getGifticonType() != GifticonType.PRODUCT) {
                 throw new CustomException(ErrorCode.INVALID_INPUT_VALUE);
             }
 
@@ -598,12 +619,12 @@ public class GifticonServiceImpl implements GifticonService {
                     .orElseThrow(() -> new CustomException(ErrorCode.USING_LOG_NOT_FOUND));
         }
 
-        if(useLog.isCanceled()) {
+        if (useLog.isCanceled()) {
             throw new CustomException(ErrorCode.ALREADY_CANCELED_LOG);
         }
 
         Gifticon gifticon = useLog.getGifticon();
-        if(!gifticon.getUser().getId().equals(userId)) {
+        if (!gifticon.getUser().getId().equals(userId)) {
             throw new CustomException(ErrorCode.FORBIDDEN_USER);
         }
 
@@ -621,20 +642,21 @@ public class GifticonServiceImpl implements GifticonService {
         GifticonUsageLog useLog = gifticonUsageLogRepository.findById(logId)
                 .orElseThrow(() -> new CustomException(ErrorCode.USING_LOG_NOT_FOUND));
 
-        if(useLog.isCanceled()) {
+        if (useLog.isCanceled()) {
             throw new CustomException(ErrorCode.ALREADY_CANCELED_LOG);
         }
 
         Gifticon gifticon = useLog.getGifticon();
 
-        if(!gifticon.getUser().getId().equals(userId)) {
+        if (!gifticon.getUser().getId().equals(userId)) {
             throw new CustomException(ErrorCode.FORBIDDEN_USER);
         }
 
         Integer oldAmount = useLog.getUsedAmount();
         Integer newAmount = request.getNewAmount();
 
-        if(oldAmount.equals(newAmount)) return;
+        if (oldAmount.equals(newAmount))
+            return;
 
         gifticon.updateUsageAmount(oldAmount, newAmount);
         useLog.updateAmount(newAmount, gifticon.getCurrentBalance());
@@ -691,7 +713,7 @@ public class GifticonServiceImpl implements GifticonService {
         }
 
         List<Gifticon> gifticons = gifticonRepository.findAllById(gifticonIds);
-        
+
         // 이미지 일괄 조회
         // THUMBNAIL 이미지 먼저 조회
         Map<Long, String> imageMap = gifticonImageRepository.findAllByGifticonIdIn(gifticonIds, ImageType.THUMBNAIL).stream()
@@ -730,15 +752,51 @@ public class GifticonServiceImpl implements GifticonService {
                 .map(Gifticon::getId)
                 .toList();
 
-        Map<Long, String> imageMap = gifticonImageRepository.findAllByGifticonIdIn(gifticonIds, ImageType.ORIGINAL).stream()
+        Map<Long, String> imageMap = gifticonImageRepository.findAllByGifticonIdIn(gifticonIds, ImageType.ORIGINAL)
+                .stream()
                 .collect(Collectors.toMap(
                         img -> img.getGifticon().getId(),
                         GifticonImage::getImageUrl,
-                        (existing, replacement) -> existing
-                ));
+                        (existing, replacement) -> existing));
 
         return gifticons.stream()
                 .map(g -> AutoSaleTargetResponseDto.from(g, imageMap.get(g.getId())))
                 .toList();
+    }
+
+    /**
+     * 유효기간 임박 알림 전송 (매일 오전 10시 스케줄링)
+     */
+    @Override
+    @Transactional
+    public void sendExpirationNotifications() {
+        LocalDate today = LocalDate.now();
+        LocalDate rangeEnd = today.plusDays(30);
+
+        // 30일 이내로 만료되는 기프티콘 조회 (오늘 ~ 30일 후)
+        List<Gifticon> expiringGifticons = gifticonRepository.findByExpiryDateBetweenAndStatus(
+                today, rangeEnd, GifticonStatus.NOT_USED);
+
+        if (expiringGifticons.isEmpty()) {
+            log.info("만료 임박 기프티콘 없음");
+            return;
+        }
+
+        // 사용자별로 그룹화
+        Map<Long, List<Gifticon>> gifticonsByUser = expiringGifticons.stream()
+                .collect(Collectors.groupingBy(g -> g.getUser().getId()));
+
+        // 알림 전송
+        gifticonsByUser.forEach((userId, gifticons) -> {
+            int count = gifticons.size();
+            String summary = String.format("유효기간이 30일 이내로 남은 기프티콘이 %d개 있습니다.", count);
+
+            try {
+                fcmNotificationService.sendGifticonExpiryNotification(userId, summary);
+                log.info("만료 알림 전송 완료: userId={}, count={}", userId, count);
+            } catch (Exception e) {
+                log.error("만료 알림 전송 실패: userId={}", userId, e);
+            }
+        });
     }
 }

@@ -15,8 +15,8 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   filterButton: (isSelected: boolean) => ({
-    paddingVertical: 8,
-    paddingHorizontal: 16,
+    paddingVertical: 6,
+    paddingHorizontal: 12,
     borderRadius: 20,
     borderWidth: 1,
     borderColor: isSelected ? COLORS.primary : COLORS.background.lightGray,
@@ -56,7 +56,7 @@ const Filter = ({
           onPress={() => handleSortClick('registration')}
         >
           <StyledText
-            fontSize={14}
+            fontSize={12}
             fontWeight={500}
             color={selectedSort === 'registration' ? COLORS.primary : COLORS.text.primary}
           >
@@ -68,7 +68,7 @@ const Filter = ({
           onPress={() => handleSortClick('distance')}
         >
           <StyledText
-            fontSize={14}
+            fontSize={12}
             fontWeight={500}
             color={selectedSort === 'distance' ? COLORS.primary : COLORS.text.primary}
           >
@@ -80,7 +80,7 @@ const Filter = ({
           onPress={() => handleSortClick('period')}
         >
           <StyledText
-            fontSize={14}
+            fontSize={12}
             fontWeight={500}
             color={selectedSort === 'period' ? COLORS.primary : COLORS.text.primary}
           >
