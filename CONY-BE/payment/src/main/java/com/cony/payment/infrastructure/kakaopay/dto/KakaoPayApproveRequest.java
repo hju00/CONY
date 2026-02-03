@@ -34,6 +34,7 @@ public class KakaoPayApproveRequest {
     @JsonProperty("partner_user_id")
     private String partnerUserId;
 
+
     /**
      * 결제 승인 요청 인증 토큰 (필수)
      * - 사용자가 결제수단 선택 완료 시 받음

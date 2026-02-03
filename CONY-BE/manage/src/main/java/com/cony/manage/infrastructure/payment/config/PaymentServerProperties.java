@@ -16,8 +16,4 @@ public class PaymentServerProperties {
     public String getOnSaleCountUrl(Long userId) {
         return url + "/v1/users/" + userId + "/sales/on-sale/count";
     }
-
-    public String getWithdrawUrl(Long userId) {
-        return url + "/v1/users/" + userId + "/withdraw";
-    }
 }

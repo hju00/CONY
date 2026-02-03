@@ -10,7 +10,8 @@ import java.util.List;
 @Builder
 @AllArgsConstructor
 public class WithdrawalCheckResponseDto {
-    private boolean canWithdraw;
-    private Long remainingPoints;
-    private List<String> blockingReasons;
+    private boolean canWithdraw;          // 탈퇴 가능 여부
+    private Long remainingPoints;         // 남은 포인트
+    private List<String> blockingReasons; // 탈퇴 불가 사유 목록
+
 }

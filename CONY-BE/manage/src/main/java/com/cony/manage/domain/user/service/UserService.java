@@ -23,7 +23,7 @@ import java.util.List;
 @Service
 @RequiredArgsConstructor
 @Transactional(readOnly = true)
-public class UserService {
+public class  UserService {
 
     private final UserRepository userRepository;
     private final GifticonRepository gifticonRepository;
@@ -107,13 +107,25 @@ public class UserService {
             throw new CustomException(ErrorCode.CANNOT_WITHDRAW);
         }
 
-        // Manage DB 처리 - 개인정보 마스킹 및 상태 변경
+        // 개인정보 마스킹 및 상태 변경
         user.withdraw();
 
-        // Payment 서버 동기화
-        paymentClient.syncUserWithdrawal(userId);
-
         log.info("회원 탈퇴 처리 완료: userId={}", userId);
+    }
+
+    /**
+     * 회원 이름 수정
+     */
+    @Transactional
+    public void updateName(Long userId, String name) {
+        User user = getUserOrThrow(userId);
+
+        if (user.isWithdrawn()) {
+            throw new CustomException(ErrorCode.USER_ALREADY_WITHDRAWN);
+        }
+
+        user.updateName(name);
+        log.info("회원 이름 수정 완료: userId={}, newName={}", userId, name);
     }
 
     private User getUserOrThrow(Long userId) {

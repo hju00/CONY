@@ -418,7 +418,17 @@ public class SaleService {
                     sale.getId(), e.getMessage());
         }
 
+        Long gifticonId = sale.getGifticonId();
         saleRepository.delete(sale);
+        
+        // Manage 서버에 자동판매 설정 해제 요청
+        try {
+            manageClient.markAutoSaleProcessed(gifticonId);
+        } catch (Exception e) {
+            // Manage 서버 통신 실패하더라도 판매 취소는 진행
+            log.warn("판매 취소 후 Manage 서버 자동판매 설정 해제 실패: gifticonId={}", gifticonId, e);
+        }
+
         log.info("판매 취소(삭제) 완료: saleId={}, userId={}, status={}", saleId, userId, sale.getStatus());
     }
 

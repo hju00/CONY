@@ -3,6 +3,7 @@ package com.cony.manage.domain.user.entity;
 import com.cony.manage.domain.user.enums.OAuthProvider;
 import com.cony.manage.domain.user.enums.Role;
 import com.cony.manage.domain.user.enums.UserStatus;
+import com.cony.manage.global.auth.annotation.AuthUser;
 import com.cony.manage.global.entity.BaseTimeEntity;
 import jakarta.persistence.*;
 import lombok.AccessLevel;
@@ -40,12 +41,17 @@ public class User extends BaseTimeEntity {
     private String profileImageUrl;
     private Long pointBalance;
     
+    @Column(nullable = false)
+    private int reportCount = 0;
+    
     @Column(name = "fcm_token", length = 500)
     private String fcmToken;
 
     @Enumerated(EnumType.STRING)
     @Column(nullable = false)
     private UserStatus status = UserStatus.ACTIVE;
+
+    private LocalDateTime suspensionEndAt;
 
     private LocalDateTime withdrawnAt;
 
@@ -105,5 +111,12 @@ public class User extends BaseTimeEntity {
      */
     public boolean isWithdrawn() {
         return this.status == UserStatus.WITHDRAWN;
+    }
+
+    /**
+     * 이름 변경
+     */
+    public void updateName(String name) {
+        this.name = name;
     }
 }

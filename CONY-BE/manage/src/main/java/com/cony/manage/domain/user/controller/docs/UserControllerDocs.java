@@ -1,5 +1,6 @@
 package com.cony.manage.domain.user.controller.docs;
 
+import com.cony.manage.domain.user.dto.UpdateNameRequestDto;
 import com.cony.manage.domain.user.dto.UserDashboardResponseDto;
 import com.cony.manage.domain.user.dto.WithdrawalCheckResponseDto;
 import com.cony.manage.global.auth.annotation.AuthUser;
@@ -36,4 +37,13 @@ public interface UserControllerDocs {
             @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "404", description = "회원을 찾을 수 없음", content = @Content)
     })
     ApiResponse<Void> withdraw(@AuthUser Long userId);
+
+    @Operation(summary = "회원 이름 수정", description = "회원의 이름을 수정합니다.")
+    @ApiResponses(value = {
+            @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "수정 성공"),
+            @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "400", description = "유효하지 않은 입력값", content = @Content),
+            @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "401", description = "인증되지 않은 사용자", content = @Content),
+            @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "404", description = "회원을 찾을 수 없음", content = @Content)
+    })
+    ApiResponse<Void> updateName(@AuthUser Long userId, UpdateNameRequestDto request);
 }

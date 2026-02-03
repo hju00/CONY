@@ -58,7 +58,7 @@ class PurchaseServiceTest {
         userRepository.save(buyer);
 
         // 판매글 등록 (기프티콘ID: 100, 정가: 5,000원, 판매가: 3,000원)
-        SaleRequestDto saleRequest = new SaleRequestDto(100L, 5000L, 3000L);
+        SaleRequestDto saleRequest = new SaleRequestDto(100L, 5000, 3000, null);
         Long saleId = saleService.createSale(seller.getId(), saleRequest);
 
         // ============================================

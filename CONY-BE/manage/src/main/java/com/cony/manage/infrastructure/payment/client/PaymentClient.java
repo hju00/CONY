@@ -57,30 +57,6 @@ public class PaymentClient {
     }
 
     /**
-     * 회원 탈퇴 동기화
-     * @param userId 사용자 ID
-     */
-    public void syncUserWithdrawal(Long userId) {
-        String url = paymentServerProperties.getWithdrawUrl(userId);
-        log.info("Payment 서버 회원 탈퇴 동기화 요청: userId={}, url={}", userId, url);
-
-        try {
-            ResponseEntity<ApiResponse<Void>> response = restTemplate.exchange(
-                    url,
-                    HttpMethod.POST,
-                    createHttpEntity(),
-                    new ParameterizedTypeReference<ApiResponse<Void>>() {}
-            );
-
-            log.info("Payment 서버 회원 탈퇴 동기화 성공: userId={}", userId);
-
-        } catch (Exception e) {
-            log.error("Payment 서버 회원 탈퇴 동기화 실패: userId={}", userId, e);
-            throw new CustomException(ErrorCode.PAYMENT_SERVER_ERROR);
-        }
-    }
-
-    /**
      * 현재 요청의 Authorization 헤더를 포함한 HttpEntity 생성
      */
     private HttpEntity<?> createHttpEntity() {

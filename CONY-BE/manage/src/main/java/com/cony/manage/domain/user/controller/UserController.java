@@ -1,16 +1,16 @@
 package com.cony.manage.domain.user.controller;
 
 import com.cony.manage.domain.user.controller.docs.UserControllerDocs;
+import com.cony.manage.domain.user.dto.UpdateNameRequestDto;
 import com.cony.manage.domain.user.dto.UserDashboardResponseDto;
 import com.cony.manage.domain.user.dto.WithdrawalCheckResponseDto;
 import com.cony.manage.domain.user.service.UserService;
 import com.cony.manage.global.auth.annotation.AuthUser;
 import com.cony.manage.global.common.ApiResponse;
+import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
-import org.springframework.web.bind.annotation.DeleteMapping;
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.bind.annotation.*;
+
 
 @RestController
 @RequestMapping("/v1/users/me")
@@ -38,5 +38,12 @@ public class UserController implements UserControllerDocs {
     public ApiResponse<Void> withdraw(@AuthUser Long userId) {
         userService.withdraw(userId);
         return ApiResponse.success("회원 탈퇴가 완료되었습니다.");
+    }
+
+    @Override
+    @PatchMapping("/name")
+    public ApiResponse<Void> updateName(@AuthUser Long userId, @Valid @RequestBody UpdateNameRequestDto request) {
+        userService.updateName(userId, request.getName());
+        return ApiResponse.success("이름이 수정되었습니다.");
     }
 }

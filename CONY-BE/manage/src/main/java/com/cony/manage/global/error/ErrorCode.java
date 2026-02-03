@@ -21,7 +21,8 @@ public enum ErrorCode {
     // User
     USER_NOT_FOUND(HttpStatus.NOT_FOUND, "U001", "회원을 찾을 수 없습니다."),
     DUPLICATE_EMAIL(HttpStatus.BAD_REQUEST, "U002", "이미 존재하는 이메일입니다."),
-    FORBIDDEN_USER(HttpStatus.FORBIDDEN, "U003", "권한이 없는 요청입니다."),
+    USER_SUSPENDED(HttpStatus.FORBIDDEN, "U003", "정지된 사용자입니다."),
+    FORBIDDEN_USER(HttpStatus.FORBIDDEN, "F001", "권한이 없는 요청입니다."),
 
     // Gifticon
     GIFTICON_NOT_FOUND(HttpStatus.NOT_FOUND, "G001", "기프티콘을 찾을 수 없습니다."),

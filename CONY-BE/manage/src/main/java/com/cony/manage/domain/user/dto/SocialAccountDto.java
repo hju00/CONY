@@ -9,9 +9,9 @@ import lombok.Getter;
 @Builder
 @AllArgsConstructor
 public class SocialAccountDto {
-    private String provider;       // KAKAO, GOOGLE, APPLE
-    private String providerName;   // Kakao, Google, Apple
-    private boolean connected;
+    private String provider;       // OAuth 제공자 코드 (KAKAO, GOOGLE)
+    private String providerName;   // OAuth 제공자 이름 (Kakao, Google)
+    private boolean connected;     // 소셜 계정 연동 여부
 
     public static SocialAccountDto from(OAuthProvider oauthProvider) {
         if (oauthProvider == null) {
@@ -25,7 +25,6 @@ public class SocialAccountDto {
         String providerName = switch (oauthProvider) {
             case KAKAO -> "Kakao";
             case GOOGLE -> "Google";
-            case APPLE -> "Apple";
         };
 
         return SocialAccountDto.builder()
