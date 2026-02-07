@@ -5,6 +5,7 @@ import android.os.Bundle
 import com.facebook.react.HeadlessJsTaskService
 import com.facebook.react.bridge.Arguments
 import com.facebook.react.bridge.WritableMap
+import com.facebook.react.jstasks.HeadlessJsTaskConfig
 
 class GeofenceEventService : HeadlessJsTaskService() {
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
@@ -21,17 +22,19 @@ class GeofenceEventService : HeadlessJsTaskService() {
                 putString("eventType", eventType)
             }
 
-            val taskConfig = Bundle().apply {
-                putString("taskName", "GeofenceEventTask")
-                putBundle("params", Arguments.toBundle(params))
-            }
+            val taskConfig = HeadlessJsTaskConfig(
+                "GeofenceEventTask",
+                params,
+                5000, // timeout for the task
+                true // allowed in foreground
+            )
 
             startTask(taskConfig)
         }
         return START_NOT_STICKY
     }
 
-    override fun getTaskConfig(intent: Intent?): Bundle? {
+    override fun getTaskConfig(intent: Intent?): HeadlessJsTaskConfig? {
         return null // onStartCommand에서 처리
     }
 }

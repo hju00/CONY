@@ -71,7 +71,10 @@ class GeofenceModule(reactContext: ReactApplicationContext) : ReactContextBaseJa
     fun removeGeofences(geofenceIds: ReadableArray, promise: Promise) {
         val ids = mutableListOf<String>()
         for (i in 0 until geofenceIds.size()) {
-            ids.add(geofenceIds.getString(i))
+            val id = geofenceIds.getString(i)
+            if (id != null) {
+                ids.add(id)
+            }
         }
 
         geofencingClient.removeGeofences(ids)
@@ -129,7 +132,7 @@ class GeofenceModule(reactContext: ReactApplicationContext) : ReactContextBaseJa
                 .setCircularRegion(
                     json.getDouble("lat"),
                     json.getDouble("lon"),
-                    json.getFloat("radius")
+                    json.getDouble("radius").toFloat()
                 )
                 .setExpirationDuration(Geofence.NEVER_EXPIRE)
                 .setTransitionTypes(
