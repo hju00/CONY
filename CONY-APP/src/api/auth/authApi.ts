@@ -152,6 +152,21 @@ export const handleOAuthCallback = async (code?: string, state?: string, accessT
       }
     }
     
+    // 로그인 성공 후 FCM 토큰 등록 시도
+    try {
+      const { registerFcmTokenToBackend } = require('@/services/fcmService');
+      const fcmToken = await AsyncStorage.getItem('fcmToken');
+      if (fcmToken) {
+        console.log('[handleOAuthCallback] 로그인 후 FCM 토큰 등록 시도');
+        await registerFcmTokenToBackend(fcmToken);
+      } else {
+        console.log('[handleOAuthCallback] FCM 토큰이 없습니다. FCM 초기화를 기다립니다.');
+      }
+    } catch (error) {
+      console.error('[handleOAuthCallback] FCM 토큰 등록 오류:', error);
+      // FCM 토큰 등록 실패해도 로그인은 계속 진행
+    }
+    
     return tokenData;
   }
 
@@ -220,6 +235,21 @@ export const handleOAuthCallback = async (code?: string, state?: string, accessT
       } catch (e) {
         console.log('[handleOAuthCallback] 위젯 모듈 초기화 실패:', e);
       }
+    }
+    
+    // 로그인 성공 후 FCM 토큰 등록 시도
+    try {
+      const { registerFcmTokenToBackend } = require('@/services/fcmService');
+      const fcmToken = await AsyncStorage.getItem('fcmToken');
+      if (fcmToken) {
+        console.log('[handleOAuthCallback] 로그인 후 FCM 토큰 등록 시도');
+        await registerFcmTokenToBackend(fcmToken);
+      } else {
+        console.log('[handleOAuthCallback] FCM 토큰이 없습니다. FCM 초기화를 기다립니다.');
+      }
+    } catch (error) {
+      console.error('[handleOAuthCallback] FCM 토큰 등록 오류:', error);
+      // FCM 토큰 등록 실패해도 로그인은 계속 진행
     }
 
     return tokenData;

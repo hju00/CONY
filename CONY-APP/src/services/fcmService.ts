@@ -134,8 +134,9 @@ export async function checkNotificationPermission(): Promise<boolean> {
 
 /**
  * FCM 초기화 및 토큰 받기
+ * @param registerToBackend 백엔드에 토큰 등록 여부 (기본값: true)
  */
-export async function initializeFCM(): Promise<string | null> {
+export async function initializeFCM(registerToBackend: boolean = true): Promise<string | null> {
   try {
     // Firebase가 초기화될 때까지 대기
     const isInitialized = await waitForFirebaseInit(5000);
@@ -172,8 +173,12 @@ export async function initializeFCM(): Promise<string | null> {
       // AsyncStorage에 저장
       await AsyncStorage.setItem('fcmToken', token);
       
-      // 백엔드에 등록
-      await registerFcmTokenToBackend(token);
+      // 백엔드에 등록 (로그인 상태일 때만)
+      if (registerToBackend) {
+        await registerFcmTokenToBackend(token);
+      } else {
+        console.log('[FCM] 로그인 전이므로 토큰 등록을 건너뜁니다. (로그인 후 자동 등록됨)');
+      }
       
       return token;
     } else {

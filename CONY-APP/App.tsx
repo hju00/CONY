@@ -192,9 +192,18 @@ function App() {
           }
         });
         
-        // FCM 초기화 및 토큰 받기
+        // FCM 초기화 및 토큰 받기 (로그인 상태 확인 후)
         setTimeout(async () => {
-          await initializeFCM();
+          const accessToken = await AsyncStorage.getItem('accessToken');
+          if (accessToken) {
+            // 로그인된 상태면 FCM 초기화 및 토큰 등록
+            console.log('[App] 로그인 상태 확인됨, FCM 초기화 및 토큰 등록 시작');
+            await initializeFCM(true); // 토큰 등록 포함
+          } else {
+            // 로그인되지 않은 상태면 FCM만 초기화 (토큰은 받지만 등록은 안 함)
+            console.log('[App] 로그인되지 않음, FCM 초기화만 수행 (토큰 등록은 로그인 후)');
+            await initializeFCM(false); // 토큰 등록 없이 초기화만
+          }
         }, 2000); // 앱이 완전히 로드된 후 초기화
       } catch (error) {
         console.error('[App] FCM 초기화 오류:', error);
