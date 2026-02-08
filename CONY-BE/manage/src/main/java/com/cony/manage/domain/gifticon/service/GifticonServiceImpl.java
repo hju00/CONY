@@ -1052,9 +1052,13 @@ public class GifticonServiceImpl implements GifticonService {
         LocalDate today = LocalDate.now();
         List<LocalDate> targetDates = List.of(today.plusDays(7), today.plusDays(30));
 
+        log.info("만료 임박 알림 전송 시작: targetDates={}", targetDates);
+
         // 30일 전, 7일 전인 기프티콘 조회
         List<Gifticon> expiringGifticons = gifticonRepository.findByExpiryDateInAndStatus(
                 targetDates, GifticonStatus.NOT_USED);
+
+        log.info("만료 임박 기프티콘 조회 결과: {}개", expiringGifticons.size());
 
         if (expiringGifticons.isEmpty()) {
             log.info("만료 임박 기프티콘 없음");
@@ -1065,9 +1069,17 @@ public class GifticonServiceImpl implements GifticonService {
         Map<Long, List<Gifticon>> gifticonsByUser = expiringGifticons.stream()
                 .collect(Collectors.groupingBy(g -> g.getUser().getId()));
 
+        log.info("만료 임박 알림 대상 사용자 수: {}명", gifticonsByUser.size());
+
         // 알림 전송
-        gifticonsByUser.forEach((userId, gifticons) -> {
+        int successCount = 0;
+        int failCount = 0;
+        
+        for (Map.Entry<Long, List<Gifticon>> entry : gifticonsByUser.entrySet()) {
+            Long userId = entry.getKey();
+            List<Gifticon> gifticons = entry.getValue();
             int count = gifticons.size();
+            
             // 가장 임박한 날짜 계산 (메시지 구체화를 위해)
             long minDaysLeft = gifticons.stream()
                     .mapToLong(g -> java.time.temporal.ChronoUnit.DAYS.between(today, g.getExpiryDate()))
@@ -1082,11 +1094,18 @@ public class GifticonServiceImpl implements GifticonService {
             }
 
             try {
+                log.info("만료 알림 전송 시도: userId={}, count={}, minDaysLeft={}, summary={}", 
+                        userId, count, minDaysLeft, summary);
                 fcmNotificationService.sendGifticonExpiryNotification(userId, summary);
                 log.info("만료 알림 전송 완료: userId={}, count={}, minDaysLeft={}", userId, count, minDaysLeft);
+                successCount++;
             } catch (Exception e) {
-                log.error("만료 알림 전송 실패: userId={}", userId, e);
+                log.error("만료 알림 전송 실패: userId={}, error={}", userId, e.getMessage(), e);
+                failCount++;
             }
-        });
+        }
+        
+        log.info("만료 임박 알림 전송 완료: 성공={}, 실패={}, 총 대상={}", 
+                successCount, failCount, gifticonsByUser.size());
     }
 }

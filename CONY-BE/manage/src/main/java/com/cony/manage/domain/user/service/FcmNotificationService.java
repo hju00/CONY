@@ -14,7 +14,9 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Service;
 
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 @Slf4j
 @Async
@@ -36,6 +38,8 @@ public class FcmNotificationService {
 
     @Transactional
     public void sendNotificationToUser(Long userId, String title, String body, String type) {
+        log.info("알림 전송 시작: userId={}, title={}, type={}", userId, title, type);
+        
         User user = userRepository.findById(userId)
                 .orElseThrow(() -> new IllegalArgumentException("사용자를 찾을 수 없습니다."));
 
@@ -47,17 +51,28 @@ public class FcmNotificationService {
                 .body(body)
                 .notificationType(type)
                 .build();
-        notificationRepository.save(notification);
+        
+        try {
+            notificationRepository.save(notification);
+            log.info("알림 DB 저장 완료: userId={}, notificationId={}, title={}", 
+                    userId, notification.getId(), title);
+        } catch (Exception e) {
+            log.error("알림 DB 저장 실패: userId={}, error={}", userId, e.getMessage(), e);
+            throw e; // DB 저장 실패는 예외를 다시 던짐
+        }
 
         if (user.getFcmToken() == null || user.getFcmToken().isEmpty()) {
-            log.warn("사용자 {}의 FCM 토큰이 없습니다.", userId);
+            log.warn("사용자 {}의 FCM 토큰이 없습니다. DB에는 저장되었지만 푸시는 전송되지 않습니다.", userId);
             return;
         }
 
         try {
+            log.info("FCM 푸시 전송 시도: userId={}, fcmToken={}", userId, 
+                    user.getFcmToken().substring(0, Math.min(20, user.getFcmToken().length())) + "...");
             sendNotification(user.getFcmToken(), title, body);
+            log.info("FCM 푸시 전송 성공: userId={}", userId);
         } catch (Exception e) {
-            log.error("FCM 전송 실패 (DB에는 저장됨): {}", e.getMessage());
+            log.error("FCM 전송 실패 (DB에는 저장됨): userId={}, error={}", userId, e.getMessage(), e);
             // 푸시 전송 실패해도 히스토리에는 남도록 예외를 삼킴
         }
     }
@@ -94,18 +109,47 @@ public class FcmNotificationService {
      */
     public void sendNotification(String fcmToken, String title, String body) {
         try {
+            // Android 알림 채널 설정
+            Map<String, String> data = new HashMap<>();
+            data.put("title", title);
+            data.put("body", body);
+            data.put("click_action", "FLUTTER_NOTIFICATION_CLICK");
+            
             Message message = Message.builder()
                     .setToken(fcmToken)
                     .setNotification(Notification.builder()
                             .setTitle(title)
                             .setBody(body)
                             .build())
+                    .putAllData(data)
+                    .setAndroid(com.google.firebase.messaging.AndroidConfig.builder()
+                            .setPriority(com.google.firebase.messaging.AndroidConfig.Priority.HIGH)
+                            .setNotification(com.google.firebase.messaging.AndroidNotification.builder()
+                                    .setChannelId("default")
+                                    .setSound("default")
+                                    .setPriority(com.google.firebase.messaging.AndroidNotification.Priority.HIGH)
+                                    .build())
+                            .build())
+                    .setApns(com.google.firebase.messaging.ApnsConfig.builder()
+                            .setAps(com.google.firebase.messaging.Aps.builder()
+                                    .setSound("default")
+                                    .setContentAvailable(true)
+                                    .build())
+                            .build())
                     .build();
 
             String response = firebaseMessaging.send(message);
-            log.info("FCM 알림 전송 성공: {}", response);
+            log.info("FCM 알림 전송 성공: messageId={}, title={}, body={}", response, title, body);
         } catch (FirebaseMessagingException e) {
-            log.error("FCM 알림 전송 실패: {}", e.getMessage(), e);
+            log.error("FCM 알림 전송 실패: errorCode={}, errorMessage={}, fcmToken={}", 
+                    e.getErrorCode(), e.getMessage(), 
+                    fcmToken != null ? fcmToken.substring(0, Math.min(20, fcmToken.length())) + "..." : "null", e);
+            
+            // 특정 에러 코드에 대한 상세 로깅
+            if (e.getErrorCode() != null) {
+                log.error("FCM 에러 코드 상세: {}", e.getErrorCode());
+            }
+            
             throw new RuntimeException("알림 전송에 실패했습니다: " + e.getMessage(), e);
         }
     }
