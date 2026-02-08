@@ -263,7 +263,8 @@ const GeofenceTestPage = () => {
     
     setTriggeringExpiry(true);
     try {
-      const message = await triggerExpiryNotifications();
+      // 테스트 모드로 호출 (만료 임박 기프티콘이 없어도 테스트 알림 전송)
+      const message = await triggerExpiryNotifications(true);
       Alert.alert('성공', message || '유효기간 임박 알림이 전송되었습니다.');
     } catch (err: any) {
       console.error('[GeofenceTestPage] 유효기간 임박 알림 트리거 실패:', err);

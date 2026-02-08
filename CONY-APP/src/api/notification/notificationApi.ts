@@ -184,8 +184,9 @@ export const markAllNotificationsAsRead = async (notificationIds: number[]): Pro
 
 /**
  * 유효기간 임박 알림 수동 트리거 (테스트용)
+ * @param testMode 테스트 모드 (true: 만료 임박 기프티콘이 없어도 현재 사용자에게 테스트 알림 전송)
  */
-export const triggerExpiryNotifications = async (): Promise<string> => {
+export const triggerExpiryNotifications = async (testMode: boolean = false): Promise<string> => {
   const token = await AsyncStorage.getItem('accessToken');
   
   const headers: Record<string, string> = {
@@ -196,8 +197,8 @@ export const triggerExpiryNotifications = async (): Promise<string> => {
     headers['Authorization'] = `Bearer ${token}`;
   }
   
-  const url = `${API_BASE_URL}${API_ENDPOINTS.NOTIFICATION_EXPIRY_TRIGGER}`;
-  console.log(`[notificationApi] POST ${url}`);
+  const url = `${API_BASE_URL}${API_ENDPOINTS.NOTIFICATION_EXPIRY_TRIGGER}${testMode ? '?testMode=true' : ''}`;
+  console.log(`[notificationApi] POST ${url}${testMode ? ' (testMode=true)' : ''}`);
   
   try {
     const response = await fetch(url, {
